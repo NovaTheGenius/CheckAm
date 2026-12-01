@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>CheckAm — Before you buy, check am 🌍</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/static/logo.svg">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="logo">CheckAm</div>
+  <div class="tagline">Before you buy, check am. 🌍</div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Paste any Solana token.<br>Get the truth in 5 seconds.</h1>
+    <p>A Trust Score, plain-English red flags, and a <b>round-trip simulation</b> — in your currency, on any phone, anywhere in the world.</p>
+  </section>
+
+  <section class="checker card">
+    <label for="q">Token address or ticker</label>
+    <div class="row">
+      <input id="q" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="Paste mint address or type BONK">
+      <button id="pasteBtn" type="button" class="ghost">Paste</button>
+    </div>
+    <div class="row">
+      <input id="sim" type="number" inputmode="decimal" value="50" min="1" step="10" aria-label="Simulation amount">
+      <select id="currency" aria-label="Currency">
+        <option value="USD" selected>USD $</option><option value="NGN">NGN ₦</option><option value="EUR">EUR €</option>
+        <option value="GBP">GBP £</option><option value="INR">INR ₹</option><option value="BRL">BRL R$</option>
+        <option value="IDR">IDR Rp</option><option value="TRY">TRY ₺</option><option value="AED">AED د.إ</option>
+        <option value="PHP">PHP ₱</option><option value="KES">KES KSh</option><option value="ZAR">ZAR R</option><option value="GHS">GHS GH₵</option>
+      </select>
+      <button id="checkBtn" type="button" class="primary">Check it →</button>
+    </div>
+    <p class="fine">Simulation: what happens if you buy this amount now, and what you'd get back if you sold right after.</p>
+    <div id="examples" class="chips"></div>
+    <p id="status" class="status" role="status"></p>
+  </section>
+
+  <section id="result" class="card hidden" aria-live="polite"></section>
+
+  <section class="how card">
+    <div class="section-title">Built different</div>
+    <ul>
+      <li>🔗 <b>CheckAm Blink</b> — the verdict unfurls inside X, with a swap button that only shows when the score is decent</li>
+      <li>🤖 <b>Group Guard</b> — add the bot to any Telegram group; it auto-checks every address posted</li>
+      <li>📜 <b>The Receipts</b> — we score new Solana tokens at launch, then show how they actually played out</li>
+      <li>🧪 <b>Exit Test</b> — "if you panic-sold 5 min later, you'd get back ₦X" (catches honeypots)</li>
+    </ul>
+    <div class="links">
+      <a href="/receipts">📜 The Receipts →</a>
+      <a href="/how-we-score">🧮 How we score →</a>
+    </div>
+    <p class="fine">Born in Lagos 🇳🇬 — the name comes from Nigerian Pidgin "check am" (verify it). Built for traders everywhere.</p>
+  </section>
+
+  <footer>
+    <p>Data by CoinGecko API · Built with Python for the Long Tail Hackathon · Consumer Apps track</p>
+    <p class="fine">CheckAm reports public risk signals. Not financial advice — always DYOR.</p>
+  </footer>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

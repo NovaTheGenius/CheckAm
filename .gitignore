@@ -1,0 +1,23 @@
+# Never commit secrets — a leaked API key = disqualification
+.env
+.env.*
+!.env.example
+
+# Generated / local
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.db
+data/receipts.db
+receipts_export.csv
+
+# Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/

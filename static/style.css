@@ -1,0 +1,69 @@
+:root{
+  --bg:#0b1220; --card:#131c30; --card2:#18233c; --text:#e8eefc; --muted:#9fb0d0;
+  --green:#22c55e; --amber:#f59e0b; --red:#ef4444; --accent:#9945ff; --accent2:#14f195;
+  --radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.5}
+header{padding:20px 16px 8px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.logo{font-size:26px;font-weight:800;letter-spacing:.3px}
+.tagline{color:var(--muted);font-size:14px}
+main{max-width:640px;margin:0 auto;padding:8px 16px 32px}
+.hero h1{font-size:27px;line-height:1.2;margin:12px 0 8px}
+.hero p{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid #22304f;border-radius:var(--radius);padding:16px;margin:12px 0}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+.row{display:flex;gap:8px;margin:8px 0;align-items:center}
+input,select{flex:1;min-width:0;background:var(--card2);border:1px solid #2b3d63;color:var(--text);
+  border-radius:12px;padding:13px 12px;font-size:16px;outline:none}
+input:focus,select:focus{border-color:var(--accent2)}
+input[type=number]{max-width:130px}
+select{max-width:130px}
+button{border:0;border-radius:12px;padding:13px 16px;font-size:15px;font-weight:700;cursor:pointer;min-height:48px}
+.primary{background:linear-gradient(90deg,var(--accent),#7c3aed);color:#fff;flex:1}
+.ghost{background:transparent;border:1px solid #2b3d63;color:var(--text)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{background:var(--card2);border:1px solid #2b3d63;color:var(--text);border-radius:999px;
+  padding:8px 12px;font-size:13px;min-height:36px}
+.status{color:var(--muted);font-size:13px;min-height:18px;margin:6px 0 0}
+.hidden{display:none}
+.score-wrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.ring{position:relative;width:110px;height:110px;flex:0 0 auto}
+.ring svg{transform:rotate(-90deg)}
+.ring .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .num b{font-size:30px}
+.ring .num span{font-size:11px;color:var(--muted)}
+.verdict{font-size:22px;font-weight:800}
+.verdict.green{color:var(--green)} .verdict.amber{color:var(--amber)} .verdict.red{color:var(--red)}
+.meta{color:var(--muted);font-size:14px}
+.price-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.price-grid div{background:var(--card2);border-radius:12px;padding:10px}
+.price-grid b{display:block;font-size:17px}
+.price-grid span{font-size:12px;color:var(--muted)}
+.section-title{margin:14px 0 4px;font-size:15px;font-weight:700;color:var(--text)}
+.flags{list-style:none;padding:0;margin:6px 0}
+.flags li{padding:10px 0;border-bottom:1px solid #22304f}
+.flags li:last-child{border-bottom:0}
+.flags .detail{color:var(--muted);font-size:13px;display:block;margin-top:2px}
+.flags .src{color:#6b7da3;font-size:11px;display:block;margin-top:2px}
+.donut-wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.legend{font-size:13px;color:var(--muted)}
+.legend div{margin:3px 0}
+.tag{font-size:10px;padding:1px 6px;border-radius:6px;background:#22304f;color:#9fb0d0;margin-left:4px}
+.sim-box{background:var(--card2);border-radius:12px;padding:12px;margin:10px 0}
+.sim-box h3{margin:0 0 6px;font-size:15px}
+.exit-bad{color:var(--red);font-weight:700}
+.exit-ok{color:var(--green);font-weight:700}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions a,.actions button{flex:1;text-align:center;text-decoration:none;background:var(--card2);
+  border:1px solid #2b3d63;color:var(--text);border-radius:12px;padding:12px;font-weight:700;font-size:14px;min-height:48px}
+button.caution{width:100%;background:var(--amber);color:#1a1206}
+.how ul{padding-left:18px;color:var(--muted)}
+.how li{margin:8px 0}
+.attrib{color:#6b7da3;font-size:11px;margin-top:6px}
+.fine{font-size:12px;color:var(--muted)}
+.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.links a{color:var(--accent2);text-decoration:none;font-size:14px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:16px 0}
+@media (max-width:420px){ .hero h1{font-size:23px} .row{flex-wrap:wrap} .primary{flex:1 1 100%} }

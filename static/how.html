@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How we score — CheckAm</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header><div class="logo">CheckAm</div><div class="tagline">How we score 🧮</div></header>
+<main>
+  <section class="hero"><h1>A formula you can read.</h1>
+  <p>We start at 100 and subtract for each risk signal. Transparency is a feature — judges and users both trust a score they can audit.</p></section>
+  <section class="card">
+    <div class="section-title">Published weights</div>
+    <table style="width:100%;border-collapse:collapse;font-size:14px">
+      <tr style="color:#9fb0d0"><td>Signal</td><td>Source</td><td style="text-align:right">Max penalty</td></tr>
+      <tr><td>Mint authority active</td><td>Solana RPC</td><td style="text-align:right">−25</td></tr>
+      <tr><td>Freeze authority active</td><td>Solana RPC</td><td style="text-align:right">−20</td></tr>
+      <tr><td>Token-2022 traps (delegate / fee / frozen)</td><td>Solana RPC</td><td style="text-align:right">−40 (hard → Avoid)</td></tr>
+      <tr><td>Honeypot (no sell route)</td><td>Jupiter</td><td style="text-align:right">score ≤ 10</td></tr>
+      <tr><td>Top-10 concentration (excl. tagged)</td><td>CoinGecko top_holders</td><td style="text-align:right">−20</td></tr>
+      <tr><td>Dump pressure (holder PnL)</td><td>CoinGecko top_holders PnL</td><td style="text-align:right">−15</td></tr>
+      <tr><td>Liquidity depth</td><td>CoinGecko pools</td><td style="text-align:right">−20</td></tr>
+      <tr><td>Pool age</td><td>CoinGecko pool</td><td style="text-align:right">−10</td></tr>
+      <tr><td>Sell pressure (24h)</td><td>CoinGecko trades</td><td style="text-align:right">−10</td></tr>
+      <tr><td>Holder trend</td><td>CoinGecko holders_chart</td><td style="text-align:right">−10</td></tr>
+      <tr><td>Listed / real history (bonus)</td><td>CoinGecko token info</td><td style="text-align:right">+5</td></tr>
+    </table>
+    <p class="fine">Score = 100 − penalties, clamped to <b>0–95</b> (no token ever gets a perfect 100). Verdicts: ≥60 🟢 Lower risk · 40–59 🟠 Risky · &lt;40 🔴 Avoid. Any hard-fail forces Avoid.</p>
+  </section>
+  <section class="card">
+    <div class="section-title">CoinGecko endpoints we use</div>
+    <ul class="flags">
+      <li><b>Onchain token price</b><span class="src">/onchain/simple/networks/solana/token_price/{address}</span></li>
+      <li><b>Token info (security, socials)</b><span class="src">/onchain/networks/solana/tokens/{address}/info</span></li>
+      <li><b>Top holders (+ PnL)</b><span class="src">/onchain/.../top_holders?include_pnl_details=true</span></li>
+      <li><b>Holder count history</b><span class="src">/onchain/.../holders_chart</span></li>
+      <li><b>Pools</b><span class="src">/onchain/.../pools</span></li>
+      <li><b>Trades (24h)</b><span class="src">/onchain/.../trades</span></li>
+      <li><b>New pools (powers The Receipts)</b><span class="src">/onchain/networks/solana/new_pools</span></li>
+      <li><b>Fiat pricing (13 currencies)</b><span class="src">/simple/price</span></li>
+    </ul>
+    <p class="fine">Non-CoinGecko: Solana RPC (authorities, Token-2022, wallet holdings) and Jupiter (Exit Test, honeypot). All calls go through the backend — the API key never touches the browser.</p>
+  </section>
+  <section class="how card">
+    <div class="links"><a href="/">← Back to CheckAm</a><a href="/receipts">📜 The Receipts →</a></div>
+    <p class="fine">CheckAm reports public risk signals. Not financial advice.</p>
+  </section>
+  <footer><p>Data by CoinGecko API</p></footer>
+</main>
+</body>
+</html>

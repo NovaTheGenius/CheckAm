@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Receipts — CheckAm</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header><div class="logo">CheckAm</div><div class="tagline">The Receipts 📜</div></header>
+<main>
+  <section class="hero"><h1>We don't ask you to trust us. We show you the receipts.</h1>
+  <p>Starting Day 2 of the build, CheckAm scored every new Solana pool the moment it launched. Here's what actually happened to those tokens.</p></section>
+  <section class="card" id="stats"><p class="status">Loading…</p></section>
+  <section class="how card">
+    <div class="section-title">How this works</div>
+    <ul>
+      <li>Every hour we pull new Solana pools from CoinGecko and score them with the same engine as the web app.</li>
+      <li>"Rug" = price <b>or</b> liquidity fell &gt;90% from the first score within 72 hours.</li>
+      <li>The definition was fixed before we started collecting. We publish whatever the numbers show.</li>
+    </ul>
+    <p class="fine" id="sample-note"></p>
+    <div class="links"><a href="/">← Back to CheckAm</a><a href="/how-we-score">🧮 How we score →</a></div>
+  </section>
+  <footer><p>Data by CoinGecko API</p></footer>
+</main>
+<script>
+fetch("/api/receipts/stats").then(r=>r.json()).then(s=>{
+  const v = s.by_verdict || {};
+  const avoid = v["Avoid"] || {n:0,collapse_rate:0};
+  const lower = v["Lower risk"] || {n:0,collapse_rate:0};
+  const risky = v["Risky"] || {n:0,collapse_rate:0};
+  const bar = (label, rate, n, color) => `
+    <div style="margin:10px 0">
+      <div style="display:flex;justify-content:space-between;font-size:14px"><span>${label} (${n})</span><b style="color:${color}">${rate}%</b></div>
+      <div style="background:#18233c;border-radius:8px;height:18px;overflow:hidden"><div style="width:${rate}%;height:100%;background:${color}"></div></div>
+    </div>`;
+  document.getElementById("stats").innerHTML = `
+    <div class="section-title">Forward-looking track record</div>
+    <p>Of the tokens we flagged <b style="color:#ef4444">AVOID</b>, <b style="color:#ef4444">${avoid.collapse_rate}%</b> collapsed within 72 hours.</p>
+    <p>Of the tokens we called <b style="color:#22c55e">Lower risk</b>, only <b style="color:#22c55e">${lower.collapse_rate}%</b> did.</p>
+    <hr style="border-color:#22304f">
+    ${bar("🔴 Avoid", avoid.collapse_rate, avoid.n, "#ef4444")}
+    ${bar("🟠 Risky", risky.collapse_rate, risky.n, "#f59e0b")}
+    ${bar("🟢 Lower risk", lower.collapse_rate, lower.n, "#22c55e")}
+    <p class="fine">${s.total_live} live tokens scored · ${s.sample} sample tokens shown.</p>`;
+  if (s.sample > 0) document.getElementById("sample-note").textContent =
+    "Note: this preview includes sample tokens so the page isn't empty before live collection accumulates. Live collection starts on deploy with a real API key.";
+}).catch(()=>document.getElementById("stats").innerHTML="<p class='status'>Could not load stats.</p>");
+</script>
+</body>
+</html>
