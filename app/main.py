@@ -29,9 +29,19 @@ STATIC = BASE / "static"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    receipts.seed_if_empty()
+    from datetime import datetime, timedelta
+    if settings.coingecko_api_key:
+        receipts.purge_samples()          # live evidence only
+    else:
+        receipts.seed_if_empty()          # offline demo
     scheduler = AsyncIOScheduler()
-    scheduler.add_job(receipts.collect_once, "interval", hours=1, id="receipts_collector")
+    soon = datetime.now() + timedelta(seconds=20)
+    scheduler.add_job(receipts.collect_new, "interval", minutes=15, id="receipts_new",
+                      next_run_time=soon, max_instances=1, coalesce=True)
+    scheduler.add_job(receipts.collect_trending, "interval", hours=1, id="receipts_trending",
+                      next_run_time=soon + timedelta(minutes=2), max_instances=1, coalesce=True)
+    scheduler.add_job(receipts.measure_outcomes, "interval", hours=1, id="receipts_measure",
+                      next_run_time=soon + timedelta(minutes=5), max_instances=1, coalesce=True)
     scheduler.start()
     yield
     scheduler.shutdown()

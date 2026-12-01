@@ -1,81 +1,96 @@
 """
-Jupiter client — real buy/sell quotes for the Exit Test and honeypot check.
+Jupiter quotes — Exit Test + honeypot detection (CheckAm v2).
 
-Used for:
-  - honeypot detection (is there ANY route token -> SOL?)
-  - Exit Test (buy N, can you sell it back, and for how much?)
-  - buy price-impact when CoinGecko reserves aren't enough
+The Exit Test is a REAL round-trip quote:
+    SOL --(buy)--> token --(sell)--> SOL
+"If you panic-sell right after, you get back X% of what you put in."
 
-Falls back to a constant-product estimate if Jupiter is unreachable, so the
-UI never errors during a demo.
+Honeypot logic is tri-state on purpose:
+    True  -> a buy route exists but NO sell route (classic honeypot)
+    False -> both legs quoted fine
+    None  -> Jupiter unreachable / token not routable yet (unknown — never
+             penalise a token because a third-party API was down)
 """
 import httpx
 
 from app.config import SOL_MINT, settings
 
+NO_ROUTE_CODES = ("COULD_NOT_FIND_ANY_ROUTE", "TOKEN_NOT_TRADABLE", "NO_ROUTES_FOUND")
 
-async def _quote(in_mint: str, out_mint: str, amount: int, swap_mode: str = "ExactIn") -> dict | None:
+
+async def _quote(in_mint: str, out_mint: str, amount: int) -> tuple[str, dict | None]:
+    """Returns ("ok", quote) | ("noroute", None) | ("error", None)."""
+    if amount <= 0:
+        return "error", None
     try:
-        async with httpx.AsyncClient(timeout=12) as c:
+        async with httpx.AsyncClient(timeout=10) as c:
             r = await c.get(f"{settings.jupiter_base}/quote", params={
                 "inputMint": in_mint, "outputMint": out_mint,
-                "amount": amount, "swapMode": swap_mode, "slippageBps": 50})
-            if r.status_code == 200:
-                return r.json()
+                "amount": int(amount), "swapMode": "ExactIn", "slippageBps": 100})
+        if r.status_code == 200:
+            j = r.json()
+            if float(j.get("outAmount", 0) or 0) > 0:
+                return "ok", j
+            return "noroute", None
+        body = r.text.upper()
+        if r.status_code in (400, 404) and any(code in body or code.replace("_", " ") in body
+                                               for code in NO_ROUTE_CODES):
+            return "noroute", None
+        return "error", None
     except Exception:
-        return None
-    return None
+        return "error", None
 
 
-def _lamports(amount_local: float, fx: float, price_usd: float) -> int:
-    """Convert a local-currency amount into the token's smallest units (for ExactIn)."""
-    if price_usd <= 0:
-        return 0
-    buy_usd = amount_local / fx
-    tokens = buy_usd / price_usd
-    # We don't know decimals here; callers pass tokens already. Fallback path below.
-    return int(tokens)
+def _estimate(amount_local: float, buy_usd: float, liquidity_usd: float) -> tuple[float, float]:
+    """Constant-product fallback when Jupiter can't be reached."""
+    if liquidity_usd <= 0:
+        return 0.0, 0.0
+    one_leg = buy_usd / (2 * liquidity_usd) * 100          # % impact per leg
+    pct = max(0.0, min(100.0, 100 - 2 * one_leg - 0.5))    # two legs + ~0.25% fee each
+    return amount_local * pct / 100, pct
 
 
-async def honeypot_check(token_mint: str) -> bool:
-    """True if there's no route to sell the token back to SOL (honeypot)."""
-    # 1 token unit in the smallest denomination; use a small fixed amount.
-    q = await _quote(token_mint, SOL_MINT, 1_000_000, "ExactIn")
-    return q is None or float(q.get("outAmount", 0) or 0) <= 0
-
-
-async def exit_test(amount_local: float, fx: float, price_usd: float,
-                    liquidity_usd: float, decimals: int = 6) -> tuple[float, float, bool]:
-    """Round-trip test: buy `amount_local`, then try to sell it straight back.
-
-    Returns (recovered_local, pct_of_original, honeypot).
-    Constant-product fallback used when Jupiter is unavailable.
+async def exit_test(token_mint: str, amount_local: float, fx: float, sol_usd: float,
+                    liquidity_usd: float, decimals: int | None = None) -> dict:
+    """Round-trip test. Returns dict:
+        recovered_local, pct, honeypot (True/False/None), method ("jupiter"|"estimate"),
+        tokens (float|None)
     """
-    if price_usd <= 0 or fx <= 0:
-        return 0.0, 0.0, False
+    out = {"recovered_local": 0.0, "pct": 0.0, "honeypot": None, "method": "estimate", "tokens": None}
+    if fx <= 0 or amount_local <= 0:
+        return out
     buy_usd = amount_local / fx
-    tokens = buy_usd / price_usd
-    # Buy price impact (constant product)
-    buy_impact = (buy_usd / (2 * liquidity_usd) * 100) if liquidity_usd > 0 else 100.0
 
-    q = await _quote(SOL_MINT, token_mint, int(buy_usd * 1e9), "ExactIn")  # buy with SOL
-    if q and float(q.get("outAmount", 0) or 0) > 0:
-        received_tokens = float(q["outAmount"]) / (10 ** decimals)
-        sell_q = await _quote(token_mint, SOL_MINT, int(float(q["outAmount"])), "ExactIn")
-        if sell_q and float(sell_q.get("outAmount", 0) or 0) > 0:
-            sol_back = float(sell_q["outAmount"]) / 1e9
-            recovered_usd = sol_back * (fx / (fx if fx else 1))  # need SOL price; approximate below
-            # We don't have SOL price here; estimate via original buy ratio.
-            price_impact = float(q.get("priceImpactPct", 0) or 0)
-            recovered_usd = buy_usd * (1 - 2 * price_impact / 100)
-            recovered_local = recovered_usd * fx
-            pct = max(0.0, min(100.0, recovered_local / amount_local * 100))
-            return recovered_local, pct, False
+    if token_mint == SOL_MINT:  # SOL itself: no round trip needed
+        out.update(recovered_local=amount_local, pct=100.0, honeypot=False, method="jupiter")
+        return out
 
-    # Fallback: constant product, no Jupiter route found = probable honeypot
-    if q is None:
-        return 0.0, 0.0, True
-    sell_impact = (tokens * price_usd / (2 * liquidity_usd) * 100) if liquidity_usd > 0 else 100.0
-    impact = min(100.0, buy_impact + sell_impact)
-    pct = max(0.0, min(100.0, 100 - impact * 2))
-    return amount_local * pct / 100.0, pct, False
+    if sol_usd > 0:
+        lamports_in = int(buy_usd / sol_usd * 1e9)
+        b_status, buy_q = await _quote(SOL_MINT, token_mint, lamports_in)
+        if b_status == "ok":
+            raw_tokens = int(float(buy_q["outAmount"]))
+            if decimals is not None:
+                out["tokens"] = raw_tokens / (10 ** decimals)
+            s_status, sell_q = await _quote(token_mint, SOL_MINT, raw_tokens)
+            if s_status == "ok":
+                sol_back = float(sell_q["outAmount"])
+                pct = max(0.0, min(100.0, sol_back / lamports_in * 100))
+                out.update(recovered_local=amount_local * pct / 100, pct=pct,
+                           honeypot=False, method="jupiter")
+                return out
+            if s_status == "noroute":
+                # You can buy it, but there is no way back. Textbook honeypot.
+                out.update(recovered_local=0.0, pct=0.0, honeypot=True, method="jupiter")
+                return out
+        # buy noroute (not routable yet) or errors -> unknown, fall through to estimate
+
+    rec, pct = _estimate(amount_local, buy_usd, liquidity_usd)
+    out.update(recovered_local=rec, pct=pct)
+    return out
+
+
+async def honeypot_check(token_mint: str, sol_usd: float = 0.0) -> bool | None:
+    """Back-compat helper: tri-state honeypot via a $5 round trip."""
+    r = await exit_test(token_mint, 5.0, 1.0, sol_usd or 150.0, 0.0)
+    return r["honeypot"]

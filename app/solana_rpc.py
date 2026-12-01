@@ -25,25 +25,43 @@ async def _rpc(method: str, params: list) -> dict | None:
 
 
 def _parse_trap(ext: dict) -> dict | None:
+    """Token-2022 extension -> trap dict {label, detail, severity: hard|soft} or None.
+    hard = forces Avoid. soft = shown as a warning (creator *could* turn it on later)."""
     etype = ext.get("extension", "")
-    info = ext.get("state", ext)
-    if etype == "permanentDelegate":
-        return {"label": "Permanent delegate — creator can take tokens from your wallet",
+    st = ext.get("state", {}) or {}
+    if etype == "permanentDelegate" and st.get("delegate"):
+        return {"severity": "hard", "label": "Permanent delegate — creator can take tokens from your wallet",
                 "detail": "A permanent delegate can move or burn tokens from ANY holder, including you."}
+    if etype == "nonTransferable":
+        return {"severity": "hard", "label": "Token can't be transferred",
+                "detail": "This token is non-transferable — you could never sell it."}
     if etype == "transferFeeConfig":
-        bps = info.get("transferFeeBasisPoints", 0) or 0
+        bps = max(int((st.get("newerTransferFee") or {}).get("transferFeeBasisPoints") or 0),
+                  int((st.get("olderTransferFee") or {}).get("transferFeeBasisPoints") or 0))
         pct = bps / 100.0
         if pct > 5:
-            return {"label": f"Hidden transfer fee: {pct:.1f}% per move",
-                    "detail": f"Every time this token moves, {pct:.1f}% is skimmed. That's a tax trap."}
-        return {"label": f"Transfer fee: {pct:.1f}% per move",
-                "detail": f"Moving this token costs a {pct:.1f}% fee."}
-    if etype == "defaultAccountState" and str(info.get("defaultAccountState")) == "frozen":
-        return {"label": "Frozen-by-default accounts",
-                "detail": "New wallets start frozen — the creator controls who can actually use the token."}
+            return {"severity": "hard", "label": f"Hidden transfer tax: {pct:.1f}% per move",
+                    "detail": f"Every time this token moves, {pct:.1f}% is skimmed — including when you sell."}
+        if pct > 0:
+            return {"severity": "soft", "label": f"Transfer fee: {pct:.2f}% per move",
+                    "detail": f"Each transfer costs {pct:.2f}%. The creator may be able to raise it."}
+        if st.get("transferFeeConfigAuthority"):
+            return {"severity": "soft", "label": "A transfer fee can be switched on later",
+                    "detail": "Fee is 0% today, but the creator kept the power to add one."}
+        return None
+    if etype == "defaultAccountState" and "frozen" in str(st.get("accountState", st.get("defaultAccountState", ""))).lower():
+        return {"severity": "hard", "label": "Frozen-by-default accounts",
+                "detail": "New wallets start frozen — the creator decides who can actually use or sell it."}
     if etype == "transferHook":
-        return {"label": "Transfer hook installed",
-                "detail": "A program runs on every transfer — it can block or tax your moves."}
+        if st.get("programId"):
+            return {"severity": "hard", "label": "Transfer hook installed",
+                    "detail": "A custom program runs on every transfer — it can block or tax your sells."}
+        if st.get("authority"):
+            return {"severity": "soft", "label": "A transfer hook can be added later",
+                    "detail": "No hook today, but the creator can install one that blocks or taxes transfers."}
+    if etype in ("pausableConfig", "pausable") and st.get("authority"):
+        return {"severity": "soft", "label": "Creator can pause all transfers",
+                "detail": "The token has a pause switch — trading can be halted at any time."}
     return None
 
 
@@ -85,3 +103,22 @@ async def get_token_accounts(wallet: str) -> list[dict]:
             if mint and amount > 0:
                 out.append({"mint": mint, "amount": amount, "is_2022": program == TOKEN_2022_PROGRAM})
     return out
+
+
+async def get_largest_holders(mint: str) -> dict:
+    """Fallback concentration source for brand-new tokens CoinGecko hasn't
+    indexed yet: top-20 token accounts + total supply, straight from chain."""
+    import asyncio as _a
+    largest, supply = await _a.gather(
+        _rpc("getTokenLargestAccounts", [mint]),
+        _rpc("getTokenSupply", [mint]),
+    )
+    try:
+        total = float(supply["value"]["uiAmount"] or 0)
+        accts = [{"address": a["address"], "amount": float(a.get("uiAmount") or 0)}
+                 for a in (largest or {}).get("value", [])]
+    except Exception:
+        return {}
+    if total <= 0 or not accts:
+        return {}
+    return {"supply": total, "accounts": accts}

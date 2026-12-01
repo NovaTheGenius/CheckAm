@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 
 class Flag(BaseModel):
     label: str
-    status: str          # "ok" | "warn" | "bad"
+    status: str          # "ok" | "warn" | "bad" | "info" (unverified, no penalty)
     detail: str
     source: str = ""     # which endpoint / RPC produced this (for the ⓘ receipt)
 
@@ -32,10 +32,13 @@ class CheckResult(BaseModel):
     verdict_color: str               # green | amber | red
     flags: list[Flag]
     top_holders: list[Holder]
-    top10_pct: float
+    top10_pct: float | None = None      # None = no holder data yet
     sell_pressure_pct: float
-    dump_pressure: float = 0.0
+    dump_pressure: float | None = None  # None = no PnL data from CoinGecko
     holder_trend_pct: float = 0.0
+    holder_count: int | None = None
+    price_change_24h: float | None = None
+    image_url: str = ""
     # Your-money simulation (round trip)
     sim_amount: float = 50.0
     sim_currency: str = "USD"
@@ -44,7 +47,8 @@ class CheckResult(BaseModel):
     sim_price_impact_pct: float
     sim_note: str
     # Exit Test
-    honeypot: bool = False
+    honeypot: bool | None = False     # None = sell test couldn't run
+    exit_method: str = "estimate"     # "jupiter" (live round-trip) | "estimate"
     exit_recovered: float = 0.0      # amount in sim_currency you'd get back
     exit_pct: float = 100.0          # % of sim_amount recovered
     # Actions gating

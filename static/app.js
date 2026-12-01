@@ -48,7 +48,7 @@ async function check() {
   try {
     const r = await fetch(`/api/check?q=${encodeURIComponent(q)}&sim_amount=${sim}&currency=${currency}`);
     if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || "Check failed."); }
-    const d = await r.json(); const icon = (s) => s === "ok" ? "✅" : s === "warn" ? "⚠️" : "🚩";
+    const d = await r.json(); const icon = (s) => s === "ok" ? "✅" : s === "warn" ? "⚠️" : s === "info" ? "ℹ️" : "🚩";
     const canBuy = d.can_buy, caution = d.buy_caution;
     const exitHtml = d.honeypot
       ? `<p class="exit-bad">❌ We couldn't find any way to sell this token. Likely a honeypot — you could buy but never sell.</p>`

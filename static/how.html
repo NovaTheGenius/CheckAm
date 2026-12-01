@@ -19,12 +19,15 @@
       <tr><td>Freeze authority active</td><td>Solana RPC</td><td style="text-align:right">−20</td></tr>
       <tr><td>Token-2022 traps (delegate / fee / frozen)</td><td>Solana RPC</td><td style="text-align:right">−40 (hard → Avoid)</td></tr>
       <tr><td>Honeypot (no sell route)</td><td>Jupiter</td><td style="text-align:right">score ≤ 10</td></tr>
-      <tr><td>Top-10 concentration (excl. tagged)</td><td>CoinGecko top_holders</td><td style="text-align:right">−20</td></tr>
+      <tr><td>Brand-new (&lt;24h) + liquidity &lt; $10k</td><td>CoinGecko pools</td><td style="text-align:right">score ≤ 39 (Avoid)</td></tr>
+      <tr><td>Brand-new (&lt;24h) + liquidity &lt; $50k</td><td>CoinGecko pools</td><td style="text-align:right">score ≤ 55 (Risky)</td></tr>
+      <tr><td>Top-10 concentration (pools/LP/exchanges excluded)</td><td>CoinGecko top_holders · Solana RPC fallback</td><td style="text-align:right">−20</td></tr>
       <tr><td>Dump pressure (holder PnL)</td><td>CoinGecko top_holders PnL</td><td style="text-align:right">−15</td></tr>
       <tr><td>Liquidity depth</td><td>CoinGecko pools</td><td style="text-align:right">−20</td></tr>
       <tr><td>Pool age</td><td>CoinGecko pool</td><td style="text-align:right">−10</td></tr>
-      <tr><td>Sell pressure (24h)</td><td>CoinGecko trades</td><td style="text-align:right">−10</td></tr>
+      <tr><td>Sell pressure (24h)</td><td>CoinGecko pools (24h buys vs sells)</td><td style="text-align:right">−10</td></tr>
       <tr><td>Holder trend</td><td>CoinGecko holders_chart</td><td style="text-align:right">−10</td></tr>
+      <tr><td>New token (&lt;7d) with no holder data at all</td><td>—</td><td style="text-align:right">−10</td></tr>
       <tr><td>Listed / real history (bonus)</td><td>CoinGecko token info</td><td style="text-align:right">+5</td></tr>
     </table>
     <p class="fine">Score = 100 − penalties, clamped to <b>0–95</b> (no token ever gets a perfect 100). Verdicts: ≥60 🟢 Lower risk · 40–59 🟠 Risky · &lt;40 🔴 Avoid. Any hard-fail forces Avoid.</p>
