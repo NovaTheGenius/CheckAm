@@ -105,9 +105,48 @@ async def get_token_accounts(wallet: str) -> list[dict]:
     return out
 
 
+# ---------- PDA detection (pure Python, no extra deps) ----------
+_B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+_P = 2 ** 255 - 19
+_D = (-121665 * pow(121666, _P - 2, _P)) % _P
+_SQRT_M1 = pow(2, (_P - 1) // 4, _P)
+
+
+def _b58decode(s: str) -> bytes:
+    n = 0
+    for ch in s:
+        n = n * 58 + _B58.index(ch)
+    raw = n.to_bytes((n.bit_length() + 7) // 8, "big") if n else b""
+    return b"\x00" * (len(s) - len(s.lstrip("1"))) + raw
+
+
+def is_on_curve(address: str) -> bool:
+    """True for normal keypair wallets; False for PDAs (program-derived addresses).
+    Pools, bonding curves, vaults and lockers are all owned by PDAs."""
+    try:
+        b = _b58decode(address)
+    except ValueError:
+        return True
+    if len(b) != 32:
+        return True
+    y = int.from_bytes(b, "little") & ((1 << 255) - 1)
+    sign = b[31] >> 7
+    if y >= _P:
+        return False
+    x2 = (y * y - 1) * pow(_D * y * y + 1, _P - 2, _P) % _P
+    if x2 == 0:
+        return sign == 0
+    x = pow(x2, (_P + 3) // 8, _P)
+    if (x * x - x2) % _P != 0:
+        x = x * _SQRT_M1 % _P
+    return (x * x - x2) % _P == 0
+
+
 async def get_largest_holders(mint: str) -> dict:
     """Fallback concentration source for brand-new tokens CoinGecko hasn't
-    indexed yet: top-20 token accounts + total supply, straight from chain."""
+    indexed yet: top-20 token accounts + supply + who owns each account.
+    Accounts owned by a PDA (pool / bonding curve / vault / locker) are flagged
+    program_owned so they're excluded from 'top 10 wallets'."""
     import asyncio as _a
     largest, supply = await _a.gather(
         _rpc("getTokenLargestAccounts", [mint]),
@@ -121,4 +160,10 @@ async def get_largest_holders(mint: str) -> dict:
         return {}
     if total <= 0 or not accts:
         return {}
+    infos = await _rpc("getMultipleAccounts", [[a["address"] for a in accts], {"encoding": "jsonParsed"}])
+    vals = (infos or {}).get("value") or [None] * len(accts)
+    for a, v in zip(accts, vals):
+        owner = (((v or {}).get("data") or {}).get("parsed") or {}).get("info", {}).get("owner") if isinstance(v, dict) else None
+        a["owner"] = owner
+        a["program_owned"] = bool(owner) and not is_on_curve(owner)
     return {"supply": total, "accounts": accts}

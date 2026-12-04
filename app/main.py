@@ -117,20 +117,50 @@ async def check_post(body: CheckRequest):
 
 @app.get("/api/wallet")
 async def wallet_xray(wallet: str = Query(..., min_length=32, max_length=44), currency: str = "USD"):
-    """Wallet X-Ray: score every token a wallet holds. (Needs live RPC + API key.)"""
+    """Wallet X-Ray: find the holdings that actually matter (by value) and score them in parallel."""
+    import asyncio
+    from app.coingecko import _safe_cg, _fx
     holdings = await get_token_accounts(wallet)
+    amounts: dict[str, float] = {}
+    for h in holdings:
+        amounts[h["mint"]] = amounts.get(h["mint"], 0.0) + h["amount"]
+    mints = list(amounts)[:300]                       # hard ceiling: 10 batch calls
+
+    # 1) value every holding with CoinGecko tokens/multi (30 per call, parallel)
+    async def price_batch(batch):
+        d = await _safe_cg("/onchain/networks/solana/tokens/multi/" + ",".join(batch), default={})
+        return {x["attributes"]["address"]: float(x["attributes"].get("price_usd") or 0)
+                for x in (d or {}).get("data", [])}
+    prices: dict[str, float] = {}
+    if settings.coingecko_api_key:
+        for part in await asyncio.gather(*[price_batch(mints[k:k + 30]) for k in range(0, len(mints), 30)]):
+            prices.update(part)
+    valued = sorted(((m, amounts[m] * prices.get(m, 0.0)) for m in mints), key=lambda x: -x[1])
+    to_score = [m for m, v in valued if v >= 1.0][:12] or [m for m, _ in valued[:12]]
+
+    # 2) score the top holdings concurrently (bounded to stay inside rate limits)
+    sem = asyncio.Semaphore(4)
+    async def score(m):
+        async with sem:
+            try:
+                return m, await check_token(m, 50, currency)
+            except Exception:
+                return m, None
+    fx = _fx(currency)
     results = []
-    for h in holdings[:30]:
-        r = await check_token(h["mint"], 50, currency)
+    for m, r in await asyncio.gather(*[score(m) for m in to_score]):
         if r:
-            results.append({"symbol": r.symbol, "score": r.score, "verdict": r.verdict,
+            results.append({"symbol": r.symbol, "name": r.name, "score": r.score, "verdict": r.verdict,
                             "verdict_color": r.verdict_color, "address": r.address,
-                            "liquidity_usd": r.liquidity_usd})
-    results.sort(key=lambda x: x["score"])
+                            "value_local": round(amounts[m] * prices.get(m, r.price_usd) * fx, 2),
+                            "liquidity_usd": r.liquidity_usd, "honeypot": r.honeypot})
+    results.sort(key=lambda x: (x["score"], -x["value_local"]))
     at_risk = [r for r in results if r["verdict"] == "Avoid"]
-    return {"wallet": wallet, "count": len(results),
-            "at_risk": len(at_risk), "results": results,
-            "demo": not bool(settings.coingecko_api_key)}
+    return {"wallet": wallet, "currency": currency.upper(), "count": len(results),
+            "holdings_found": len(amounts), "not_scored": max(0, len(amounts) - len(results)),  # outside top-12 by value
+            "at_risk": len(at_risk),
+            "value_at_risk_local": round(sum(r["value_local"] for r in at_risk), 2),
+            "results": results, "demo": not bool(settings.coingecko_api_key)}
 
 
 @app.get("/api/receipts/stats")

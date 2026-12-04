@@ -327,9 +327,17 @@ async def _live_check(query: str, sim_amount: float, currency: str) -> CheckResu
         if lh:
             supply = lh["supply"]
             people = [a for a in lh["accounts"]
-                      if not any(abs(a["amount"] - rt) / rt < 0.25 for rt in reserves_tokens if rt > 0)]
+                      if not a.get("program_owned")
+                      and not any(abs(a["amount"] - rt) / rt < 0.25 for rt in reserves_tokens if rt > 0)]
+            # merge accounts held by the same owner wallet
+            by_owner: dict[str, float] = {}
+            for a in people:
+                k = a.get("owner") or a["address"]
+                by_owner[k] = by_owner.get(k, 0.0) + a["amount"]
+            ranked = sorted(by_owner.values(), reverse=True)
+            people = [{"amount": v} for v in ranked]
             top10 = round(min(100.0, sum(a["amount"] for a in people[:10]) / supply * 100), 1)
-            top10_source = "Solana RPC getTokenLargestAccounts (pool reserve excluded)"
+            top10_source = "Solana RPC (pools, bonding curves & program vaults excluded)"
             for i, a in enumerate(people[:5], 1):
                 holders.append(Holder(label=f"Wallet #{i}", pct=round(a["amount"] / supply * 100, 2)))
     if holders:
