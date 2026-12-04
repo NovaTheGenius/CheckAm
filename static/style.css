@@ -4,7 +4,7 @@
   --sheet: #fbfaf6;
   --ink: #16150f;
   --ink-2: #5d5a50;
-  --ink-3: #8c877b;
+  --ink-3: #6b665a;
   --line: #ddd8cb;
   --line-2: #c9c3b4;
   --green: #1d7a4c;  --green-bg: #e2efe5;
@@ -108,7 +108,7 @@ button, input, select { font: inherit; color: inherit; }
 .money .sub { font-size: 13px; color: var(--ink-3); margin: 6px 0 0; }
 .money.bad .big { color: var(--red); }
 
-h3 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2);
+h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2);
      margin: 0 0 12px; }
 
 .findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
@@ -237,3 +237,5 @@ details.more summary, details.all summary { padding: 10px 0; }
 .share a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 4px; }
 .addr button { min-height: 36px; padding: 0 6px; }
 table.plain td.num, table.plain th.num { padding-left: 12px; }
+/* Receipts: reserve space while stats load so "The rules" doesn't jump (CLS) */
+#stats { min-height: 110vh; }

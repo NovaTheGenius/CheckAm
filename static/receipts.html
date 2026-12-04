@@ -28,7 +28,7 @@
     <div id="stats"><p class="status">Loading the record…</p></div>
 
     <section class="sheet prose">
-      <h3>The rules</h3>
+      <h2>The rules</h2>
       <p><b>What counts as a rug:</b> <span id="rugdef">within 72 hours, the price falls 90% or more below where it was when we scored it, or the liquidity falls 90% or more and the price falls at least 50%.</span></p>
       <p><b>When a call is settled:</b> after 72 hours. A token that hasn't collapsed by then counts as having held up.</p>
       <p><b>How the rates are counted:</b> only calls whose full 72-hour window has closed. A rug can show up early but "held up" can only be confirmed at 72 hours, so counting early rugs would make every rate look worse than it is. Rugs on younger calls are still listed below; they join the rate once their window closes.</p>
@@ -93,10 +93,10 @@ fetch("/api/receipts/stats").then((r) => r.json()).then((s) => {
     <section class="sheet">${headline}
       <div class="kpis"><div><b>${s.total_scored}</b><span>scored</span></div><div><b>${resolvedTotal}</b><span>settled</span></div><div><b>${s.pending}</b><span>watching</span></div></div>
     </section>
-    <section class="sheet"><h3>By verdict · rug rate</h3>${row("Avoid")}${row("Risky")}${row("Lower risk")}
+    <section class="sheet"><h2>By verdict · rug rate</h2>${row("Avoid")}${row("Risky")}${row("Lower risk")}
       <p class="note">Scoring ${esc(s.scoring_version)} · tracking since ${since ? since.toLocaleDateString([], { day: "numeric", month: "short" }) : "—"}
       ${s.unresolved ? ` · ${s.unresolved} left out because their data disappeared` : ""}${s.mode === "sample" ? " · <b>sample data</b>" : ""}</p></section>
-    <section class="sheet"><h3>Latest calls</h3>
+    <section class="sheet"><h2>Latest calls</h2>
       <table class="plain"><tr><th>Token</th><th class="num">Score</th><th class="num">Outcome</th></tr>${recent}</table></section>`;
   if (s.rug_definition) document.getElementById("rugdef").textContent = s.rug_definition.charAt(0).toLowerCase() + s.rug_definition.slice(1);
   const rc = s.rug_rule_change;

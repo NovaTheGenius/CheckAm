@@ -156,10 +156,10 @@ function render(d) {
       <p class="summary">${esc(summaryLine(d, bad, warn))}</p>
     </div>
     ${moneyBlock(d)}
-    <div class="r-sec"><h3>What we found</h3>${findingsHtml}${allHtml}</div>
+    <div class="r-sec"><h2>What we found</h2>${findingsHtml}${allHtml}</div>
     ${actionsBlock(d)}
-    <div class="r-sec"><h3>The numbers</h3><dl class="facts">${facts}</dl></div>
-    <div class="r-sec"><h3>Who holds it</h3>${holdersBlock(d)}</div>
+    <div class="r-sec"><h2>The numbers</h2><dl class="facts">${facts}</dl></div>
+    <div class="r-sec"><h2>Who holds it</h2>${holdersBlock(d)}</div>
     <div class="r-sec foot-sec">
       <div class="addr"><code>${esc(d.address)}</code><button type="button" id="copyAddr">Copy</button></div>
       <div>Data by CoinGecko API · checked ${new Date(d.checked_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · <a href="/how-we-score">how we score</a></div>
