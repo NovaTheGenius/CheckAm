@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import receipts
-from app.actions import BLINK_HEADERS, build_action_card, build_swap_tx
+from app.actions import BLINK_HEADERS, ActionError, build_action_card, build_swap, report_link
 from app.sharecard import sharecard_response
 from app import telegram_bot
 from app.coingecko import check_token
@@ -209,33 +209,51 @@ def receipts_stats():
 
 # ----------------------------- SOLANA BLINK -----------------------------
 @app.api_route("/actions.json", methods=["GET", "OPTIONS"])
+@app.api_route("/.well-known/actions.json", methods=["GET", "OPTIONS"], include_in_schema=False)
 def actions_json():
-    return JSONResponse(content={"rules": [{"pathPattern": "/api/actions/*", "apiPath": "/api/actions/*"}]},
+    return JSONResponse(content={"rules": [{"pathPattern": "/api/actions/**", "apiPath": "/api/actions/**"}]},
                         headers=BLINK_HEADERS)
+
+
+def _blink(content: dict, status: int = 200) -> JSONResponse:
+    return JSONResponse(status_code=status, content=content, headers=BLINK_HEADERS)
 
 
 @app.get("/api/actions/check")
-async def blink_get(mint: str = Query(..., min_length=32, max_length=44)):
-    card = await build_action_card(mint)
-    return JSONResponse(content=card, headers=BLINK_HEADERS)
+async def blink_get(mint: str = Query("", max_length=64)):
+    return _blink(await build_action_card(mint))
 
 
 @app.post("/api/actions/check")
-async def blink_post(mint: str = Query(..., min_length=32, max_length=44),
-                     amount: float = 0.1, account: str = Query(...)):
-    tx = await build_swap_tx(mint, amount, account)
-    if not tx:
-        return JSONResponse(status_code=400, content={"message": "Could not build swap (token may be unsafe or illiquid)."},
-                            headers=BLINK_HEADERS)
-    return JSONResponse(content={"transaction": tx, "message": f"Swapping {amount} SOL via CheckAm."},
-                        headers=BLINK_HEADERS)
+async def blink_post(request: Request, mint: str = Query("", max_length=64), amount: str = Query("")):
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    body = body if isinstance(body, dict) else {}
+    data = body.get("data") if isinstance(body.get("data"), dict) else {}
+    try:
+        if not amount or "{" in amount:          # template not filled in by the client -> use body data
+            amount = data.get("amount")
+        return _blink(await build_swap(mint, amount, str(body.get("account", ""))))
+    except ActionError as e:
+        return _blink({"message": str(e)}, 400)
+    except Exception as e:  # never leak internals to a wallet popup
+        print(f"[blink] swap failed: {e!r}", flush=True)
+        return _blink({"message": "Something went wrong building the swap. Try again shortly."}, 500)
 
 
-@app.options("/api/actions/check")
-def blink_options():
-    return JSONResponse(content={}, headers=BLINK_HEADERS)
+@app.post("/api/actions/report")
+async def blink_report(mint: str = Query("", max_length=64)):
+    return _blink(report_link(mint))
+
+
+@app.options("/api/actions/{rest:path}", include_in_schema=False)
+def blink_options(rest: str = ""):
+    return _blink({})
 
 
 @app.get("/api/sharecard")
-async def sharecard(address: str = Query(..., min_length=32, max_length=44), currency: str = "USD"):
-    return await sharecard_response(address, currency)
+async def sharecard(address: str = Query(..., min_length=32, max_length=44), currency: str = "USD",
+                    format: str = "wide"):
+    return await sharecard_response(address, currency, "square" if format == "square" else "wide")

@@ -116,10 +116,52 @@ async def make_card(mint: str, currency: str = "USD") -> bytes | None:
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()
 
+async def make_square(mint: str) -> bytes | None:
+    """1080x1080 verdict card, used as the Blink icon (Blink clients render icons square)."""
+    res = await check_token(mint, 50, "USD")
+    if not res:
+        return None
+    Wq = Hq = 1080
+    c = VERDICT.get(res.verdict_color, INK)
+    img = Image.new("RGB", (Wq * S, Hq * S), PAPER)
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle(_p(40, 40, Wq - 40, Hq - 40), radius=16 * S, fill=SHEET, outline=INK, width=4 * S)
+    _mark(d, 92, 92, 64)
+    d.text(_p(176, 100), "CheckAm", font=_f(44), fill=INK)
+    d.text(_p(92, 210), _fit(d, res.symbol, _f(108), 880), font=_f(108), fill=INK)
+    d.text(_p(96, 340), _fit(d, res.name, _f(36, "reg"), 880), font=_f(36, "reg"), fill=INK2)
+    score, fs = str(res.score), _f(260)
+    d.text(_p(84, 380), score, font=fs, fill=c)
+    sw = d.textlength(score, font=fs) / S
+    d.text(_p(84 + sw + 10, 590), "/95", font=_f(48, "mono"), fill=INK3)
+    _stamp(img, res.verdict, c, Wq - 92, 520)
+    bad = [f for f in res.flags if f.status in ("bad", "warn")]
+    if res.honeypot is True:
+        lines = [("bad", "No way to sell. Looks like a honeypot.")]
+    elif bad:
+        lines = [(f.status, f.label) for f in bad[:3]]
+    else:
+        lines = [("ok", f"Nothing alarming across {len(res.flags)} checks")]
+    y = 720
+    for status, label in lines:
+        col = {"bad": VERDICT["red"], "warn": VERDICT["amber"], "ok": VERDICT["green"]}[status]
+        d.rounded_rectangle(_p(94, y + 12, 112, y + 30), radius=4 * S, fill=col)
+        d.text(_p(134, y), _fit(d, label, _f(36, "reg"), 850), font=_f(36, "reg"), fill=INK)
+        y += 60
+    for xx in range(92, Wq - 92, 16):
+        d.line(_p(xx, 940, xx + 8, 940), fill=LINE, width=2 * S)
+    d.text(_p(92, 962), "Data by CoinGecko API", font=_f(26), fill=INK2)
+    nfa = "Not financial advice"
+    d.text(((Wq - 92) * S - d.textlength(nfa, font=_f(26, "reg")), 962 * S), nfa, font=_f(26, "reg"), fill=INK3)
+    img = img.resize((Wq, Hq), Image.LANCZOS)
+    buf = io.BytesIO()
+    img.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
 
-async def sharecard_response(address: str, currency: str = "USD") -> Response:
-    png = await make_card(address, currency)
+
+async def sharecard_response(address: str, currency: str = "USD", fmt: str = "wide") -> Response:
+    png = await (make_square(address) if fmt == "square" else make_card(address, currency))
     if not png:
         from fastapi import HTTPException
         raise HTTPException(status_code=404, detail="Token not found for share card.")
-    return Response(content=png, media_type="image/png", headers={"Cache-Control": "public, max-age=300"})
+    return Response(content=png, media_type="image/png", headers={"Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*"})
