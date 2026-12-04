@@ -117,6 +117,8 @@ The API key lives only in the backend `.env`. The browser never sees it, and eve
 
 Python 3.12, FastAPI, httpx, Pillow, Postgres (Neon) or SQLite. The frontend is plain HTML/CSS/JS, with no build step and no framework. It's hosted on Vercel.
 
+Lighthouse (mobile) scores 100 for performance, accessibility, best practices and SEO on the home, Receipts and How-we-score pages. The pages are tested from a 320px iPhone SE up to tablet width.
+
 ## Demo video
 
 ▶ **[Watch the 3-minute demo](#)**
