@@ -22,3 +22,7 @@ receipts_export.csv
 .vscode/
 .idea/
 .vercel
+
+# Private notes (strategy, judge prep). Never public.
+private/
+NOTES_PRIVATE.md

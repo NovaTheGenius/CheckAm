@@ -1,147 +1,128 @@
-# CheckAm — Before You Buy, Check It First 🌍
+<p align="center"><img src="static/logo.svg" width="72" alt="CheckAm logo"></p>
 
-**A global, mobile-first Solana token safety checker.**
-Paste any Solana token address → get a plain-English **Trust Score, red flags, and a your-money simulation in your currency** in under 5 seconds. No jargon. No 10-tab dashboard. Just: **Worth a look / Risky / Avoid — and why.**
+<h1 align="center">CheckAm</h1>
+<p align="center"><b>Before you buy, check am.</b><br>A Solana token safety check that works where people actually buy tokens: in X, in Telegram, and on their phones.</p>
 
-Born in Lagos 🇳🇬 — the name comes from Nigerian Pidgin *"check am"* (verify it). Built for traders **everywhere**.
+<p align="center">
+  <a href="https://checkam-beige.vercel.app"><b>Live app</b></a> ·
+  <a href="#demo-video"><b>3-min video</b></a> ·
+  <a href="https://dial.to/?action=solana-action:https%3A%2F%2Fcheckam-beige.vercel.app%2Fapi%2Factions%2Fcheck%3Fmint%3DDezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"><b>Blink (dial.to)</b></a> ·
+  <a href="https://t.me/AskCheckAm_BOT"><b>Telegram: @AskCheckAm_BOT</b></a> ·
+  <a href="https://checkam-beige.vercel.app/receipts"><b>Public track record</b></a>
+</p>
 
-Built for the **Long Tail Hackathon (CoinGecko API × Superteam) — Consumer Apps track.**
-Python + Mobile. Shippable in 14 days. Designed to win.
+<p align="center"><img src="docs/demo.gif" width="300" alt="Checking BONK (lower risk, buy buttons shown), then a honeypot (avoid, no buy button)"></p>
 
 ---
 
-## The Problem (global, daily, expensive)
+Paste a Solana token address, or just type `BONK`. In a few seconds you get:
 
-Every day, in the US, EU, India, Brazil, Indonesia, Nigeria, Turkey and beyond, people buy Solana meme coins from an X post, a Telegram pump group, or a WhatsApp link — with zero way to know if it's a rug. They lose $20–$500 in seconds. Existing tools (RugCheck, Birdeye, DexScreener) are desktop-first, jargon-heavy, and don't answer the only question a phone user cares about:
+- **A 0–95 Trust Score** and a verdict: *Lower risk*, *Risky* or *Avoid*. It never says "safe", and it never gives 100.
+- **The reasons in plain words.** For example: who can still mint or freeze the token, how much the top 10 wallets own, how thin the liquidity is, and whether holders are leaving.
+- **A real sell test.** CheckAm asks Jupiter for a round-trip quote: *put in ₦50,000 → what comes back?* If there's no way to sell, it's a honeypot, and the score is capped at 10.
+- **Prices in 13 currencies:** USD, NGN, EUR, GBP, INR, BRL, IDR, TRY, AED, PHP, KES, ZAR and GHS.
 
-> *"If I put my $50 in right now, what happens?"*
+The same check shows up in four places:
 
-## The Product (global by design)
-
-**CheckAm** answers that in one screen, on any phone, in 13 currencies:
-
-1. **Paste** a token mint address (or search `BONK`, `WIF`, `SOL`)
-2. **Pick your currency** — USD, NGN, EUR, GBP, INR, BRL, IDR, TRY, AED, PHP, KES, ZAR, GHS
-3. **Get** in <5s:
-   - **Trust Score 0–100** with traffic-light verdict
-   - **Price in USD + your currency** (live CoinGecko pricing)
-   - **Red-flag checklist** in plain English: mint/freeze authority, holder concentration, liquidity depth, pool age, sell pressure
-   - **Top holders donut** — who really owns this token?
-   - **Your-money simulation** — estimated price impact, tokens you'd receive, can the pool absorb your buy?
-   - **One-tap actions:** Open in Phantom/Jupiter (only if score is decent), Share verdict to WhatsApp/X/Telegram
-4. **Telegram version:** paste the same address in Telegram (`/check BONK EUR`), get the same report. Alerts when a watched token's liquidity crashes.
-
-### Why this wins (judge psychology)
-
-| Judge criterion | How CheckAm nails it |
+| Where | What it does |
 |---|---|
-| **Usefulness** | Solves a daily money-losing problem for a specific global user: the mobile trader about to buy. Would be used *before every buy*, in any country. |
-| **CoinGecko data at work** | Token Info (security), Top Holders, Pools, Recent Trades, OHLCV, Simple Price (13 currencies), Onchain Token Price, Search. Data *is* the product. |
-| **Execution** | One command to run. Demo mode works **with zero API key**. Judge can run it from README in 2 minutes, on any phone. |
-| **Solana integration** | Real mint addresses, Solana RPC verification of mint/freeze authority, Phantom + Jupiter deep links. |
-| **Design & demo** | Mobile-first, multi-currency, 3-minute story: *paste a pump token → red flags → simulation shows your $50 would move price 18% → AVOID.* Memorable name + origin story judges remember. |
+| **X (Blink)** | A CheckAm link unfurls into a verdict card in the timeline. It shows **buy buttons only when the token rates Lower risk**. For a rug, it shows the warning and nothing to click. The rule is enforced on the server, so even a hand-built request can't get a swap for a token we rate Risky or Avoid. |
+| **Telegram** | Add [@AskCheckAm_BOT](https://t.me/AskCheckAm_BOT) to a group. When someone posts a token address (or a pump.fun / DexScreener / Birdeye / Jupiter link), it replies with the verdict. It stays quiet on wallet addresses and normal chat, and replies once per token per 30 minutes. Admins can pause it with `/guard off`. DMs work too: `/check WIF NGN`. |
+| **Phone** | A mobile-first web app you can add to your home screen. It has a share card for WhatsApp/X, and a "Warn your friends" button when the verdict is Avoid. |
+| **Receipts** | Every 15 minutes, CheckAm scores brand-new Solana pools at launch, then watches them for 72 hours. Whatever happens gets published, misses included. |
 
-**Global moat:** Local insight, global product. We understand the emerging-market mobile trader (where Solana meme adoption is fastest) *and* serve the US/EU trader in dollars/euros. Nobody else in this hackathon is building the "check before you buy" layer for the world's phone-first traders. Consumer track currently has **0 submissions** — we ship polished, we stand out.
+## The Receipts
 
-**Roadmap (post-hackathon):** i18n (Spanish, Portuguese, Hindi, Indonesian, French, Arabic), watchlist alerts, compare-two-tokens, browser extension, Blink integration.
+> **Since 1 Dec 2026, CheckAm has scored 325+ new Solana tokens at launch and published how each call played out.**
+> Live numbers: **[checkam-beige.vercel.app/receipts](https://checkam-beige.vercel.app/receipts)**
 
----
+The rules are fixed and public:
+- **A rug** is a price drop of 90%+ within 72 hours of scoring, *or* a liquidity drop of 90%+ together with a price drop of 50%+.
+- **Rates only count calls whose full 72-hour window has closed.** A rug can be recorded early, but "held up" can only be confirmed at 72 hours. Counting early rugs would make every rate look worse than it is.
+- **The scoring weights were frozen before collection started.** Every call stores the scoring version it was made with.
+- **The rug rule was changed once,** on 4 Dec, to require that the price falls too (a liquidity drain alone no longer counts). That change is dated and disclosed on the page, with the 4 calls it reclassified. Calls that were genuinely wrong stay counted.
 
-## Run it in 2 minutes (judge path)
+## How we score
+
+The score starts at 100, penalties are subtracted, and the result is clamped to **0–95**. **≥ 60 Lower risk · 40–59 Risky · < 40 Avoid.** Any hard fail is always Avoid.
+
+| Signal | Source | Penalty |
+|---|---|---|
+| Creator can still mint more | Solana RPC (mint account) + CoinGecko | −25 |
+| Creator can freeze your tokens | Solana RPC + CoinGecko | −20 |
+| Token-2022 trap: permanent delegate, non-transferable, transfer fee > 5%, frozen by default, transfer hook | Solana RPC (Token-2022 extensions) | −40, **hard fail** |
+| No way to sell (honeypot) | Jupiter round-trip quote | **score capped at 10**, hard fail |
+| Top 10 wallets hold ≥ 50% (≥ 35%: half) | CoinGecko `top_holders` | −20 / −10 |
+| **Dump pressure:** top holders sitting on huge unrealised profit | CoinGecko `top_holders` with PnL | −15 / −7 |
+| Liquidity < $10k (< $50k, < $100k: smaller penalties) | CoinGecko `pools` | −20 / −12 / −5 |
+| Pool < 24h old (< 7 days: half) | CoinGecko `pools` | −10 / −5 |
+| Sells ≥ 70% of trades in 24h (≥ 55%: half) | CoinGecko `pools` | −10 / −5 |
+| Holder count fell ≥ 20% in 24h (≥ 5%: half) | CoinGecko `holders_chart` | −10 / −5 |
+| No holder data and < 7 days old | CoinGecko | −10 |
+| Listed on CoinGecko | CoinGecko `info` | +5 |
+
+There are also two caps for the riskiest group of tokens. A token under 24h old with under $10k liquidity is capped at 39 (Avoid). Under 24h with under $50k is capped at 55 (Risky). Every flag in the app shows the exact data source it came from. The full method, in plain English, is at **[/how-we-score](https://checkam-beige.vercel.app/how-we-score)**.
+
+## Run it in 2 minutes
 
 ```bash
-cd checkam
+git clone <this repo> && cd checkam
 python3 -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-# Open http://localhost:8000 on your phone browser (same Wi-Fi) or desktop
+uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-**No API key? No problem.** Without a key, CheckAm runs in **Demo Mode** with realistic bundled data for BONK, WIF, SOL and a rug example. Tap an example chip and it works instantly.
+Open http://localhost:8000, on your phone if it's on the same Wi-Fi.
 
-**With a live key (recommended for judging):**
-1. Claim free Analyst access: https://tally.so/r/4arjxO
-2. Copy `.env.example` to `.env` and paste your key:
-   ```
-   COINGECKO_API_KEY=your_key_here
-   ```
-3. Restart. All checks now hit live CoinGecko Onchain API.
+- **No API key?** It runs in **demo mode** with bundled data for BONK, WIF, SOL and a fictional rug (`RUG`). Every screen works offline. The Receipts page shows clearly labelled sample data.
+- **Live data:** copy `.env.example` to `.env` and set `COINGECKO_API_KEY`. A free [Helius](https://dashboard.helius.dev) URL in `SOLANA_RPC_URL` is recommended, because the public RPC rate-limits.
+- **Receipts collector:** `curl -H "Authorization: Bearer $CRON_SECRET" localhost:8000/api/cron/receipts` runs one collection pass. In production a Vercel Schedule calls it every 15 minutes.
+- **Telegram:** set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET`, deploy, then run `python -m app.telegram_bot setup https://your-domain`.
+- **Deploying:** see [DEPLOY.md](DEPLOY.md) (Vercel + Neon Postgres). Locally it uses SQLite with no setup.
 
-**Telegram bot (optional):**
-```
-TELEGRAM_BOT_TOKEN=your_bot_token
-python -m app.telegram_bot
-```
-Then message your bot: `/check BONK EUR` · `/check BONK NGN` · `/check WIF`
+The API key lives only in the backend `.env`. The browser never sees it, and every CoinGecko call goes through the server.
+
+## CoinGecko data used
+
+| Endpoint | Powers |
+|---|---|
+| `/onchain/networks/solana/tokens/{addr}/info` | name, symbol, holder count, CoinGecko listing, mint/freeze authority (cross-checked with RPC) |
+| `/onchain/networks/solana/tokens/{addr}/top_holders?include_pnl_details=true` | holder concentration, **Dump Pressure** (unrealised PnL of the top wallets) |
+| `/onchain/networks/solana/tokens/{addr}/holders_chart` | holder trend (are people leaving?) |
+| `/onchain/networks/solana/tokens/{addr}/pools` | liquidity, pool age, buy/sell mix, the pool used for the sell test |
+| `/onchain/simple/networks/solana/token_price/{addr},{SOL}` | price + 24h change, and the SOL price for the sell test, in one call |
+| `/onchain/networks/solana/new_pools` · `/trending_pools` | the Receipts feed: every new pool, scored at launch |
+| `/onchain/networks/solana/tokens/multi/{addrs}` | the 72-hour outcome tracking for Receipts, in batches |
+| `/onchain/search/pools` · `/search` · `/coins/{id}` | typing `BONK` instead of an address |
+| `/exchange_rates` | the 13 local currencies |
+
+## Solana integration
+
+- **Solana Actions / Blink** (spec v2.4): typed linked actions, a custom-amount parameter, `actions.json`, CORS, and unsigned Jupiter swap transactions passed through untouched. CheckAm never signs, never holds funds, and takes no fee. A test swap simulates cleanly on mainnet. Registry review with Dialect is pending; until it's approved, the Blink runs on dial.to.
+- **Token-2022 extension parsing** straight from the mint account via RPC.
+- **Jupiter** quotes for the sell test and swaps; **Phantom** deep links.
+
+## API
+
+| Route | |
+|---|---|
+| `GET /api/check?q=<mint or ticker>&currency=NGN&sim_amount=50` | full report (JSON) |
+| `GET /api/wallet?wallet=<address>` | Wallet X-Ray: scores every token a wallet holds (API only for now) |
+| `GET /api/sharecard?address=<mint>&currency=NGN` | verdict share image (PNG; `&format=square` for the Blink icon) |
+| `GET /api/receipts/stats` | the public track record |
+| `GET, POST /api/actions/check?mint=<mint>` | Solana Action (Blink) |
+| `POST /api/telegram/webhook` | Telegram bot (secret-header protected) |
+
+## Stack
+
+Python 3.12, FastAPI, httpx, Pillow, Postgres (Neon) or SQLite. The frontend is plain HTML/CSS/JS, with no build step and no framework. It's hosted on Vercel.
+
+## Demo video
+
+▶ **[Watch the 3-minute demo](#)**
 
 ---
 
-## Demo script (3 minutes — use this for your video)
+**Data by [CoinGecko API](https://www.coingecko.com/en/api).** Built in Lagos for the CoinGecko × Superteam Long Tail Hackathon (Consumer Apps). *"Check am"* is Nigerian Pidgin for *"check it"*.
 
-1. **Hook (0:00–0:30):** "Every day, people around the world lose money buying Solana tokens from social links. CheckAm stops that — in any currency."
-2. **Safe token (0:30–1:15):** Paste BONK mint, switch currency USD → EUR → NGN to show global pricing. Score 100, green. "This is what a healthy token looks like."
-3. **Rug token (1:15–2:15):** Paste the rug example. Score 0, red. Mint authority live, top 10 hold 71%, liquidity $3k, $50 simulation = huge impact. "CheckAm says AVOID — before you send anything."
-4. **Mobile + share (2:15–2:45):** Show it on a phone, tap Share. Show Telegram bot giving same answer in another currency.
-5. **Close (2:45–3:00):** "Built in Lagos with CoinGecko Onchain data, Solana RPC, Phantom deep links. Before you buy — check it first."
-
----
-
-## Tech stack (Python + Mobile, nothing heavy)
-
-- **Backend:** Python 3.10+, FastAPI, httpx, pydantic, python-dotenv
-- **Solana:** CoinGecko Onchain API (primary) + Solana mainnet RPC `getAccountInfo` (mint/freeze authority verification)
-- **Frontend:** Mobile-first HTML/CSS/JS PWA — no build step, no Node, works on any phone browser, "Add to Home Screen" ready
-- **Telegram:** python-telegram-bot (optional, same scoring engine)
-- **Deploy:** Render / Railway / Fly.io free tier — one `uvicorn` command
-
-**Skills/packages needed:** Only the 6 in `requirements.txt`. No ML, no GPU, no Node, no database required for MVP (in-memory cache). Optional free keys: CoinGecko Analyst (hackathon link above), Telegram bot token (BotFather, 2 mins), Helius RPC (optional, mainnet RPC works free).
-
----
-
-## CoinGecko endpoints used
-
-- `GET /search` — ticker/name → coin
-- `GET /simple/price` — USD + 12 local currencies pricing
-- `GET /onchain/networks/{network}/tokens/{address}` — Token Info / security
-- `GET /onchain/networks/{network}/tokens/{address}/top_holders` — holder concentration
-- `GET /onchain/networks/{network}/tokens/{address}/pools` — liquidity, pool age
-- `GET /onchain/networks/{network}/tokens/{address}/trades/recent` — sell pressure
-- `GET /onchain/networks/{network}/tokens/{address}/price` — onchain token price
-- `GET /onchain/networks/{network}/pools/{pool}/ohlcv/{timeframe}` — price history (roadmap: sparkline)
-
-Full mapping + fallback logic: see `app/coingecko.py`.
-
-## Project structure
-
-```
-checkam/
-├── README.md            ← you are here
-├── PLAN.md              ← 14-day sprint plan, day by day
-├── requirements.txt
-├── .env.example
-├── app/
-│   ├── main.py          ← FastAPI app + API routes
-│   ├── config.py        ← settings, currencies, FX fallbacks
-│   ├── coingecko.py     ← CoinGecko client + demo fallback
-│   ├── scoring.py       ← Trust Score engine (the brain)
-│   ├── models.py        ← pydantic models
-│   └── telegram_bot.py  ← Telegram version (optional)
-├── static/
-│   ├── index.html       ← mobile-first UI (13 currencies)
-│   ├── style.css
-│   ├── app.js
-│   └── manifest.json    ← PWA
-└── data/
-    └── demo_tokens.json ← offline demo data (BONK / WIF / SOL / rug)
-```
-
-## Submission checklist (Superteam Earn)
-
-- [ ] Register on Superteam Earn + claim Analyst API (tally link above)
-- [ ] Deploy live URL (Render/Railway) — put it first in submission
-- [ ] GitHub repo public, README = this file
-- [ ] 3-min demo video (script above) — upload to YouTube, link it
-- [ ] Submit to **Consumer Apps** listing: https://superteam.fun/earn/listing/long-tail-consumer-apps-with-coingecko-data
-- [ ] Deadline: **15 Dec 2026** · Results: 22 Dec 2026
-
-*Before you buy, check it first.* 🌍🦾
+*CheckAm reports risk signals from public data. It is not financial advice and can't guarantee any token is safe.*
