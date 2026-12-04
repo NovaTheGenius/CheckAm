@@ -68,6 +68,8 @@ class Settings(BaseSettings):
     solana_rpc_url: str = "https://api.mainnet-beta.solana.com"
     jupiter_base: str = "https://lite-api.jup.ag/swap/v1"
     telegram_bot_token: str = ""
+    telegram_webhook_secret: str = ""   # Telegram echoes it in X-Telegram-Bot-Api-Secret-Token
+    telegram_bot_username: str = "AskCheckAm_BOT"
     ngn_per_usd: float = 1550.0
     default_currency: str = "USD"
     default_sim_amount: float = 50.0

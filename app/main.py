@@ -5,7 +5,7 @@ Surfaces (all front doors to scoring.py):
   API      /api/check   token safety
   Wallet   /api/wallet  Wallet X-Ray
   Blink    /api/actions/check  Solana Action (unfurl + gated swap)
-  Telegram /check       (app/telegram_bot.py)
+  Telegram bot         (app/telegram_bot.py, webhook at /api/telegram/webhook)
 """
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from app import receipts
 from app.actions import BLINK_HEADERS, build_action_card, build_swap_tx
 from app.sharecard import sharecard_response
+from app import telegram_bot
 from app.coingecko import check_token
 from app.config import SUPPORTED_CURRENCIES, settings
 from app.models import CheckRequest, CheckResult
@@ -72,6 +73,20 @@ def receipts_page():
 @app.get("/how-we-score")
 def how_page():
     return FileResponse(STATIC / "how.html")
+
+
+@app.post("/api/telegram/webhook", include_in_schema=False)
+async def telegram_webhook(request: Request):
+    """Telegram -> CheckAm. Rejects calls without our secret header; otherwise always 200
+    (a non-200 makes Telegram retry the same update over and over)."""
+    secret = settings.telegram_webhook_secret
+    if not secret or request.headers.get("x-telegram-bot-api-secret-token") != secret:
+        raise HTTPException(status_code=401, detail="unauthorized")
+    try:
+        await telegram_bot.handle_update(await request.json())
+    except Exception as exc:
+        print(f"[telegram] update failed: {exc!r}", flush=True)
+    return {"ok": True}
 
 
 @app.get("/favicon.ico", include_in_schema=False)
