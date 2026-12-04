@@ -28,9 +28,15 @@ button, input, select { font: inherit; color: inherit; }
 
 /* ---------- top bar ---------- */
 .top { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; }
-.brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; font-size: 18px;
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px;
          letter-spacing: -0.02em; text-decoration: none; }
-.brand .mark { width: 22px; height: 22px; display: block; }
+.brand .mark { width: 28px; height: 28px; display: block; }
+.brand .eye { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .brand .eye { animation: blink 7s infinite; }
+  .brand:hover .eye { animation: blink .5s 1; }
+  @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.15); } }
+}
 .top nav { display: flex; gap: 18px; font-size: 14px; }
 .top nav a { text-decoration: none; color: var(--ink-2); }
 .top nav a:hover, .top nav a[aria-current] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }

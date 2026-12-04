@@ -74,6 +74,11 @@ def how_page():
     return FileResponse(STATIC / "how.html")
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return FileResponse(STATIC / "icons" / "favicon.ico", media_type="image/x-icon")
+
+
 @app.get("/manifest.json")
 def manifest():
     return FileResponse(STATIC / "manifest.json", media_type="application/manifest+json")
