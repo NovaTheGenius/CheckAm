@@ -1,9 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "app/main.py": { "maxDuration": 120 }
+    "app/main.py": {
+      "maxDuration": 120
+    }
   },
-  "crons": [
-    { "path": "/api/cron/receipts", "schedule": "0 12 * * *" }
-  ]
+  "schedules": {
+    "receipts-collect": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/cron/receipts",
+      "requestMethod": "GET"
+    }
+  }
 }
