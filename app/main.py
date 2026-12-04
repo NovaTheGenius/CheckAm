@@ -188,9 +188,10 @@ def receipts_stats():
 
 
 # ----------------------------- SOLANA BLINK -----------------------------
-@app.get("/actions.json")
+@app.api_route("/actions.json", methods=["GET", "OPTIONS"])
 def actions_json():
-    return {"rules": [{"pathPattern": "/api/actions/*", "apiPath": "/api/actions/*"}]}
+    return JSONResponse(content={"rules": [{"pathPattern": "/api/actions/*", "apiPath": "/api/actions/*"}]},
+                        headers=BLINK_HEADERS)
 
 
 @app.get("/api/actions/check")
