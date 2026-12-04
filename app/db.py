@@ -10,7 +10,9 @@ from pathlib import Path
 
 from app.config import settings
 
-SQLITE_PATH = Path(__file__).resolve().parent.parent / "data" / "receipts.db"
+# Vercel's filesystem is read-only except /tmp (ephemeral) — only used until Postgres is connected.
+SQLITE_PATH = (Path("/tmp/receipts.db") if settings.on_vercel
+               else Path(__file__).resolve().parent.parent / "data" / "receipts.db")
 IS_PG = settings.database_url.startswith(("postgres://", "postgresql://"))
 
 

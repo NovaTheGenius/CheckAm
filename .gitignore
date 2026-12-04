@@ -21,3 +21,4 @@ receipts_export.csv
 .DS_Store
 .vscode/
 .idea/
+.vercel
