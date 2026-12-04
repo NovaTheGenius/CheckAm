@@ -25,27 +25,49 @@
   <footer><p>Data by CoinGecko API</p></footer>
 </main>
 <script>
+const esc = (t) => String(t ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const COLORS = {"Avoid":"#ef4444","Risky":"#f59e0b","Lower risk":"#22c55e"};
 fetch("/api/receipts/stats").then(r=>r.json()).then(s=>{
   const v = s.by_verdict || {};
-  const avoid = v["Avoid"] || {n:0,collapse_rate:0};
-  const lower = v["Lower risk"] || {n:0,collapse_rate:0};
-  const risky = v["Risky"] || {n:0,collapse_rate:0};
-  const bar = (label, rate, n, color) => `
-    <div style="margin:10px 0">
-      <div style="display:flex;justify-content:space-between;font-size:14px"><span>${label} (${n})</span><b style="color:${color}">${rate}%</b></div>
-      <div style="background:#18233c;border-radius:8px;height:18px;overflow:hidden"><div style="width:${rate}%;height:100%;background:${color}"></div></div>
-    </div>`;
+  const get = (k) => v[k] || {n:0,rugged:0,held:0,pending:0,resolved:0,rug_rate:null};
+  const avoid = get("Avoid"), risky = get("Risky"), lower = get("Lower risk");
+  const rate = (b) => b.rug_rate === null || b.rug_rate === undefined ? "—" : b.rug_rate + "%";
+  const bar = (label, b, color) => {
+    const w = b.rug_rate || 0;
+    const sub = b.resolved ? `${b.rugged} rugged · ${b.held} held up · ${b.pending} still in 72h window`
+                           : `${b.n} scored · all still inside the 72h window`;
+    return `<div style="margin:12px 0">
+      <div style="display:flex;justify-content:space-between;font-size:14px"><span>${label} (${b.n})</span><b style="color:${color}">${rate(b)}</b></div>
+      <div style="background:#18233c;border-radius:8px;height:18px;overflow:hidden"><div style="width:${w}%;height:100%;background:${color}"></div></div>
+      <div class="fine" style="margin-top:4px">${sub}</div></div>`;
+  };
+  const resolvedTotal = avoid.resolved + risky.resolved + lower.resolved;
+  const headline = (avoid.resolved >= 5 && lower.resolved >= 5)
+    ? `<p>Of the tokens we flagged <b style="color:#ef4444">AVOID</b>, <b style="color:#ef4444">${rate(avoid)}</b> rugged within 72 hours.</p>
+       <p>Of the tokens we called <b style="color:#22c55e">Lower risk</b>, <b style="color:#22c55e">${rate(lower)}</b> did.</p>`
+    : `<p><b>${s.total_scored}</b> tokens scored so far. Results appear as each one passes its 72-hour window
+       (${resolvedTotal} resolved so far). We publish whatever the numbers show.</p>`;
+  const since = s.tracking_since ? new Date(s.tracking_since).toLocaleString() : "—";
+  const icon = {pending:"⏳", rugged:"💥", held:"✅", unresolved:"❔"};
+  const recent = (s.recent || []).slice(0, 12).map(r => `<tr>
+      <td>${esc(r.symbol)}</td><td>${esc(r.cohort)}</td>
+      <td style="color:${COLORS[r.verdict]||'#fff'}">${esc(r.score)} · ${esc(r.verdict)}</td>
+      <td>${icon[r.outcome]||""} ${esc(r.outcome)}</td></tr>`).join("");
   document.getElementById("stats").innerHTML = `
-    <div class="section-title">Forward-looking track record</div>
-    <p>Of the tokens we flagged <b style="color:#ef4444">AVOID</b>, <b style="color:#ef4444">${avoid.collapse_rate}%</b> collapsed within 72 hours.</p>
-    <p>Of the tokens we called <b style="color:#22c55e">Lower risk</b>, only <b style="color:#22c55e">${lower.collapse_rate}%</b> did.</p>
+    <div class="section-title">Forward-looking track record ${s.mode === "sample" ? "(sample data)" : "(live)"}</div>
+    ${headline}
     <hr style="border-color:#22304f">
-    ${bar("🔴 Avoid", avoid.collapse_rate, avoid.n, "#ef4444")}
-    ${bar("🟠 Risky", risky.collapse_rate, risky.n, "#f59e0b")}
-    ${bar("🟢 Lower risk", lower.collapse_rate, lower.n, "#22c55e")}
-    <p class="fine">${s.total_live} live tokens scored · ${s.sample} sample tokens shown.</p>`;
-  if (s.sample > 0) document.getElementById("sample-note").textContent =
-    "Note: this preview includes sample tokens so the page isn't empty before live collection accumulates. Live collection starts on deploy with a real API key.";
+    ${bar("🔴 Avoid", avoid, COLORS["Avoid"])}
+    ${bar("🟠 Risky", risky, COLORS["Risky"])}
+    ${bar("🟢 Lower risk", lower, COLORS["Lower risk"])}
+    <p class="fine"><b>Rug</b> = ${esc(s.rug_definition)}<br>
+      Scoring ${esc(s.scoring_version)} (weights frozen) · tracking since ${esc(since)} ·
+      ${s.pending} pending · ${s.unresolved} unresolved (token data disappeared, excluded from rates)</p>
+    <div class="section-title" style="margin-top:16px">Latest scored</div>
+    <table style="width:100%;font-size:13px;border-collapse:collapse">
+      <tr style="color:#9fb0d0"><td>Token</td><td>Cohort</td><td>Verdict</td><td>Outcome</td></tr>${recent}</table>`;
+  if (s.mode === "sample") document.getElementById("sample-note").textContent =
+    "Offline demo: these are sample tokens. With a live API key, only real scored tokens are shown.";
 }).catch(()=>document.getElementById("stats").innerHTML="<p class='status'>Could not load stats.</p>");
 </script>
 </body>
