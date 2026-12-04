@@ -225,3 +225,15 @@ table.plain td small { display: block; color: var(--ink-3); font-size: 12px; }
   .result { animation: rise .25s ease-out; }
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 }
+
+/* ---- Touch targets & narrow-phone fixes (QA 4 Dec) ---- */
+.top { flex-wrap: wrap; row-gap: 2px; column-gap: 16px; }
+.brand { min-height: 44px; }
+.top nav a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
+@media (max-width: 374px) { .top nav { width: 100%; gap: 22px; margin-top: -6px; } }
+.try button { min-height: 36px; padding: 0 8px; }
+.try { gap: 2px 2px; }
+details.more summary, details.all summary { padding: 10px 0; }
+.share a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 4px; }
+.addr button { min-height: 36px; padding: 0 6px; }
+table.plain td.num, table.plain th.num { padding-left: 12px; }
