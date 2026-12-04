@@ -146,7 +146,8 @@ details.all li span { color: var(--ink-3); }
 .btn.alt { background: transparent; color: var(--ink); }
 .btn.warnbtn { background: transparent; color: var(--amber); border-color: var(--amber); }
 .btn.redbtn { background: var(--red); border-color: var(--red); }
-.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.row2 .btn { padding: 0 8px; min-width: 0; }
 @media (max-width: 360px) { .row2 { grid-template-columns: 1fr; } }
 .facts sub { font-size: .75em; vertical-align: -0.25em; line-height: 0; }
 .share { display: flex; gap: 18px; justify-content: center; font-size: 14px; padding-top: 4px; }
