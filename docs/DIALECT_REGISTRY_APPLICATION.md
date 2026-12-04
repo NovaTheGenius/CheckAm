@@ -1,7 +1,7 @@
 # Dialect Blinks Registry application: CheckAm
 
 **Send to:** hello@dialect.to
-**From:** your own email. Fill in the three `[brackets]` at the bottom before sending.
+**From:** tjsoetan@gmail.com. Saved as a Gmail draft on 4 Dec 2026; you press Send.
 **Subject:** Blink registry submission: CheckAm (Solana token safety check, gated Jupiter swap)
 
 ---
@@ -45,10 +45,10 @@ the CoinGecko × Superteam Long Tail Hackathon (Consumer Apps track).
   successfully on mainnet (`simulateTransaction`, no error), and the gate refuses Risky and Avoid tokens.
 
 **Contact**
-- Name: [YOUR NAME]
-- Email: [YOUR EMAIL]
-- X / Telegram: [YOUR HANDLE] · Bot: https://t.me/AskCheckAm_BOT
+- Name: The CheckAm team
+- Email: tjsoetan@gmail.com
+- Telegram bot: https://t.me/AskCheckAm_BOT
 
 Thanks for running the registry. Happy to make any changes you need.
 
-[YOUR NAME]
+The CheckAm team
