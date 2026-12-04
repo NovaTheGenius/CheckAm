@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -29,22 +29,26 @@ STATIC = BASE / "static"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    from datetime import datetime, timedelta
-    if settings.coingecko_api_key:
-        receipts.purge_samples()          # live evidence only
-    else:
-        receipts.seed_if_empty()          # offline demo
-    scheduler = AsyncIOScheduler()
-    soon = datetime.now() + timedelta(seconds=20)
-    scheduler.add_job(receipts.collect_new, "interval", minutes=15, id="receipts_new",
-                      next_run_time=soon, max_instances=1, coalesce=True)
-    scheduler.add_job(receipts.collect_trending, "interval", hours=1, id="receipts_trending",
-                      next_run_time=soon + timedelta(minutes=2), max_instances=1, coalesce=True)
-    scheduler.add_job(receipts.measure_outcomes, "interval", hours=1, id="receipts_measure",
-                      next_run_time=soon + timedelta(minutes=5), max_instances=1, coalesce=True)
-    scheduler.start()
+    scheduler = None
+    try:
+        if settings.coingecko_api_key:
+            receipts.purge_samples()          # live evidence only
+        else:
+            receipts.seed_if_empty()          # offline demo
+    except Exception as e:                    # never block startup on the DB
+        print(f"[startup] receipts db unavailable: {e}")
+    # Long-running hosts (local / Railway): in-process scheduler.
+    # Vercel is serverless: external schedulers call /api/cron/receipts instead.
+    if not settings.on_vercel:
+        from datetime import datetime, timedelta
+        scheduler = AsyncIOScheduler()
+        scheduler.add_job(receipts.run_scheduled, "interval", minutes=15, id="receipts_tick",
+                          next_run_time=datetime.now() + timedelta(seconds=20),
+                          max_instances=1, coalesce=True)
+        scheduler.start()
     yield
-    scheduler.shutdown()
+    if scheduler:
+        scheduler.shutdown(wait=False)
 
 
 app = FastAPI(
@@ -55,7 +59,7 @@ app = FastAPI(
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 def home():
     return FileResponse(STATIC / "index.html")
 
@@ -77,8 +81,11 @@ def manifest():
 
 @app.get("/api/health")
 def health():
+    from app.db import backend
     return {"status": "ok", "mode": "live" if settings.coingecko_api_key else "demo",
-            "product": "CheckAm", "currencies": SUPPORTED_CURRENCIES}
+            "product": "CheckAm", "db": backend(), "host": "vercel" if settings.on_vercel else "server",
+            "rpc": "helius" if "helius" in settings.solana_rpc_url else "public",
+            "currencies": SUPPORTED_CURRENCIES}
 
 
 @app.get("/api/currencies")
@@ -161,6 +168,18 @@ async def wallet_xray(wallet: str = Query(..., min_length=32, max_length=44), cu
             "at_risk": len(at_risk),
             "value_at_risk_local": round(sum(r["value_local"] for r in at_risk), 2),
             "results": results, "demo": not bool(settings.coingecko_api_key)}
+
+
+@app.api_route("/api/cron/receipts", methods=["GET", "POST"])
+async def cron_receipts(request: Request, key: str = ""):
+    """Receipts tick. Called every 15 min by cron-job.org (header or ?key=) and daily by Vercel Cron."""
+    import hmac
+    secret = settings.cron_secret
+    auth = request.headers.get("authorization", "")
+    ok = bool(secret) and (hmac.compare_digest(auth, f"Bearer {secret}") or hmac.compare_digest(key, secret))
+    if not ok:
+        raise HTTPException(status_code=401, detail="unauthorized")
+    return await receipts.run_scheduled()
 
 
 @app.get("/api/receipts/stats")

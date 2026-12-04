@@ -9,7 +9,7 @@ Score = 100 − penalties, clamped to 0–95 (never 100 — a perfect score
 would make judges trust the model LESS). Any hard-fail (honeypot,
 Token-2022 trap) forces Avoid regardless of other signals.
 """
-from app.config import CAPS, THRESHOLDS, UNVERIFIED_HOLDERS_PENALTY, WEIGHTS
+from app.config import CAPS, REGULATED_ISSUERS, THRESHOLDS, UNVERIFIED_HOLDERS_PENALTY, WEIGHTS
 from app.models import Flag
 
 
@@ -195,6 +195,15 @@ def compute_score_v2(b: dict) -> tuple[int, list[Flag], str, str, bool]:
         flags.append(Flag(label="Brand-new token with a thin pool", status="warn",
             detail="Under 24h old with under $50k liquidity. Score capped at Risky until it builds a track record.",
             source="CoinGecko pools (age + liquidity)"))
+
+    issuer = REGULATED_ISSUERS.get(b.get("address", ""))
+    if issuer:
+        flags.insert(0, Flag(label=f"Regulated stablecoin issued by {issuer}", status="info",
+            detail=(f"The red flags below are real: {issuer} can freeze or take back tokens. Regulated issuers "
+                    "keep these powers on purpose, for legal compliance (e.g. sanctions or stolen funds). "
+                    "For a meme coin they'd be a deal-breaker. Here the question is whether you trust the "
+                    f"issuer. The score is unchanged — we score the code, not the company."),
+            source="CheckAm curated list (context only, no score change)"))
 
     score = max(0, min(THRESHOLDS["cap"], score))
     verdict, color = verdict_for(score, hard_fail)

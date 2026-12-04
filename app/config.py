@@ -1,5 +1,8 @@
 """Settings + published Trust Score weights + currency table."""
-from pydantic_settings import BaseSettings
+import os
+
+from pydantic import AliasChoices, Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Fallback FX rates (per 1 USD). Live mode prefers CoinGecko's own vs_currencies.
 FX_FALLBACK = {
@@ -40,10 +43,25 @@ CAPS = {
 }
 UNVERIFIED_HOLDERS_PENALTY = 10     # token < 7 days old and no holder data at all
 
+# Weights + caps above are FROZEN as SCORING_VERSION "v2.1" (frozen 4 Dec 2026).
+# Receipts records the version with every verdict. Do not edit without bumping the version.
+
+# Regulated stablecoin issuers: context only — never changes the score.
+# These issuers really can mint, freeze or claw back tokens; we say so, then explain why.
+REGULATED_ISSUERS = {
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": "Circle",        # USDC
+    "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr": "Circle",        # EURC
+    "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": "Tether",        # USDT
+    "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo": "Paxos",         # PYUSD
+    "2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH": "Paxos",         # USDG
+}
+
 SOL_MINT = "So11111111111111111111111111111111111111112"
 
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
     # v2 uses the Pro base (onchain endpoints need Analyst+ tier).
     coingecko_base: str = "https://pro-api.coingecko.com/api/v3"
     coingecko_api_key: str = ""
@@ -53,11 +71,24 @@ class Settings(BaseSettings):
     ngn_per_usd: float = 1550.0
     default_currency: str = "USD"
     default_sim_amount: float = 50.0
-    public_url: str = "https://checkam.app"
+    # Postgres in production (Neon via Vercel sets DATABASE_URL / POSTGRES_URL); SQLite locally.
+    database_url: str = Field(default="", validation_alias=AliasChoices("DATABASE_URL", "POSTGRES_URL"))
+    # Shared secret for /api/cron/* (Vercel Cron sends it as "Authorization: Bearer <secret>").
+    cron_secret: str = ""
+    public_url_override: str = Field(default="", validation_alias=AliasChoices("PUBLIC_URL"))
 
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
+    @property
+    def public_url(self) -> str:
+        if self.public_url_override:
+            return self.public_url_override.rstrip("/")
+        prod = os.getenv("VERCEL_PROJECT_PRODUCTION_URL")  # set automatically on Vercel
+        if prod:
+            return f"https://{prod}"
+        return "http://localhost:8000"
+
+    @property
+    def on_vercel(self) -> bool:
+        return bool(os.getenv("VERCEL"))
 
 
 settings = Settings()

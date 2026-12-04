@@ -384,6 +384,7 @@ async def _live_check(query: str, sim_amount: float, currency: str) -> CheckResu
         "dump_pressure": dump_p, "liquidity_usd": liq_total, "buy_size_usd": buy_usd,
         "pool_age_hours": pool_age, "sell_pressure_pct": sell_p,
         "holder_trend_pct": holder_trend, "listed": listed, "market_cap_usd": mcap,
+        "address": address,
     }
     return _build_result(query, address, name, symbol, price_usd, currency, sim_amount,
                          bundle, tokens, sim_impact, exit_rec, exit_pct, honeypot,

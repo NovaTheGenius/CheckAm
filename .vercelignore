@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+data/receipts.db
+*.db
+__pycache__/
+.venv/
+scripts/
+uploads/
+NOTES_PRIVATE.md
