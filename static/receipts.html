@@ -30,7 +30,8 @@
     <section class="sheet prose">
       <h3>The rules</h3>
       <p><b>What counts as a rug:</b> <span id="rugdef">within 72 hours, the price falls 90% or more below where it was when we scored it, or the liquidity falls 90% or more and the price falls at least 50%.</span></p>
-      <p><b>When a call is settled:</b> after 72 hours. A token that hasn't collapsed by then counts as having held up. Rugs can settle sooner, as soon as they happen.</p>
+      <p><b>When a call is settled:</b> after 72 hours. A token that hasn't collapsed by then counts as having held up.</p>
+      <p><b>How the rates are counted:</b> only calls whose full 72-hour window has closed. A rug can show up early but "held up" can only be confirmed at 72 hours, so counting early rugs would make every rate look worse than it is. Rugs on younger calls are still listed below; they join the rate once their window closes.</p>
       <p><b>No moving the goalposts:</b> the scoring weights were frozen before collection started. Every call stores the scoring version it was made with.</p>
       <p id="rule-change"></p>
       <p id="sample-note"></p>
@@ -66,7 +67,7 @@ fetch("/api/receipts/stats").then((r) => r.json()).then((s) => {
     const showRate = firstWindowDone && b.resolved >= 5 && b.rug_rate != null;
     const right = showRate ? `<b class="c-${c}">${b.rug_rate}%</b>` : `<b class="mono" style="color:var(--ink-3)">—</b>`;
     const w = showRate ? b.rug_rate : 0;
-    const sub = `${b.n} scored · ${b.rugged} rugged · ${b.held} held up · ${b.pending} still being watched`;
+    const sub = `${b.n} scored · ${b.rugged} rugged so far · ${b.resolved} settled (${b.settled_rugged ?? 0} rugged, ${b.held} held up) · ${b.pending} watching`;
     return `<div class="vrow"><div class="top-line"><span>Called <b class="c-${c}" style="font-family:var(--sans);font-size:15px">${label}</b></span>${right}</div>
       <div class="meter"><span class="bg-${c}" style="width:${w}%"></span></div><small>${sub}</small></div>`;
   };

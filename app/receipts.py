@@ -280,7 +280,8 @@ def stats() -> dict:
         live = c.one("SELECT COUNT(*) AS n FROM scored WHERE is_sample=0")["n"]
         use_sample = 1 if live == 0 else 0      # samples ONLY when there is no live data at all
         first = c.one("SELECT MIN(checked_at) AS t FROM scored WHERE is_sample=?", (use_sample,))["t"]
-        out = {"mode": "sample" if use_sample else "live", "scoring_version": SCORING_VERSION,
+        cutoff = (_now() - timedelta(hours=WINDOW_H)).isoformat()
+        out = {"mode": "sample" if use_sample else "live", "rate_basis": "calls whose 72h window has closed", "scoring_version": SCORING_VERSION,
                "rug_definition": ("Within 72 hours, the price fell 90%+ below its value at scoring time, "
                                   "or liquidity fell 90%+ and the price fell 50%+."),
                "rug_rule": RUG_RULE, "rug_rule_change": json.loads(_meta_get("rug_rule_v2") or "null"),
@@ -295,14 +296,19 @@ def stats() -> dict:
                         SUM(CASE WHEN outcome='rugged' THEN 1 ELSE 0 END) AS rugged,
                         SUM(CASE WHEN outcome='held' THEN 1 ELSE 0 END) AS held,
                         SUM(CASE WHEN outcome='pending' THEN 1 ELSE 0 END) AS pending,
-                        SUM(CASE WHEN outcome='unresolved' THEN 1 ELSE 0 END) AS unresolved
-                        FROM scored WHERE {where} AND verdict=?""", (*args, v))
+                        SUM(CASE WHEN outcome='unresolved' THEN 1 ELSE 0 END) AS unresolved,
+                        SUM(CASE WHEN outcome='rugged' AND checked_at<=? THEN 1 ELSE 0 END) AS m_rugged,
+                        SUM(CASE WHEN outcome='held' AND checked_at<=? THEN 1 ELSE 0 END) AS m_held
+                        FROM scored WHERE {where} AND verdict=?""", (cutoff, cutoff, *args, v))
                 rug, held = int(r["rugged"] or 0), int(r["held"] or 0)
-                resolved = rug + held
+                # Rates use ONLY calls whose full 72h window has closed. Rugs can settle early but
+                # "held up" can only settle at 72h, so counting early rugs would inflate every rate.
+                m_rug, m_held = int(r["m_rugged"] or 0), int(r["m_held"] or 0)
+                resolved = m_rug + m_held
                 bucket[v] = {"n": int(r["n"] or 0), "rugged": rug, "held": held,
                              "pending": int(r["pending"] or 0), "unresolved": int(r["unresolved"] or 0),
-                             "resolved": resolved,
-                             "rug_rate": round(rug / resolved * 100, 1) if resolved else None}
+                             "resolved": resolved, "settled_rugged": m_rug, "settled_held": m_held,
+                             "rug_rate": round(m_rug / resolved * 100, 1) if resolved else None}
             if cohort == "all":
                 out["by_verdict"] = bucket
                 out["total_scored"] = sum(b["n"] for b in bucket.values())
