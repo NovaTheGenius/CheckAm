@@ -99,7 +99,7 @@ def examples():
         {"label": "BONK (healthy)", "query": "BONK"},
         {"label": "WIF (healthy)", "query": "WIF"},
         {"label": "SOL", "query": "SOL"},
-        {"label": "Rug example 🚩", "query": "RUG"},
+        {"label": "Rug example", "query": "RUG"},
     ]}
 
 

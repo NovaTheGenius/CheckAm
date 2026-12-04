@@ -2,73 +2,100 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Receipts — CheckAm</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f0e8">
+<title>Receipts — CheckAm</title>
+<meta name="description" content="Every new Solana token CheckAm scored at launch, and what happened to it 72 hours later.">
+<link rel="icon" href="/static/logo.svg">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header><div class="logo">CheckAm</div><div class="tagline">The Receipts 📜</div></header>
-<main>
-  <section class="hero"><h1>We don't ask you to trust us. We show you the receipts.</h1>
-  <p>Starting Day 2 of the build, CheckAm scored every new Solana pool the moment it launched. Here's what actually happened to those tokens.</p></section>
-  <section class="card" id="stats"><p class="status">Loading…</p></section>
-  <section class="how card">
-    <div class="section-title">How this works</div>
-    <ul>
-      <li>Every hour we pull new Solana pools from CoinGecko and score them with the same engine as the web app.</li>
-      <li>"Rug" = price <b>or</b> liquidity fell &gt;90% from the first score within 72 hours.</li>
-      <li>The definition was fixed before we started collecting. We publish whatever the numbers show.</li>
-    </ul>
-    <p class="fine" id="sample-note"></p>
-    <div class="links"><a href="/">← Back to CheckAm</a><a href="/how-we-score">🧮 How we score →</a></div>
-  </section>
-  <footer><p>Data by CoinGecko API</p></footer>
-</main>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><img class="mark" src="/static/logo.svg" alt="">CheckAm</a>
+    <nav><a href="/receipts" aria-current="page">Receipts</a><a href="/how-we-score">How we score</a></nav>
+  </header>
+
+  <main>
+    <section class="intro page-intro">
+      <h1>Our calls, on the record.</h1>
+      <p class="lede">We score new Solana tokens the minute they launch, then watch them for 72 hours. Hits and misses both go here.</p>
+    </section>
+
+    <div id="stats"><p class="status">Loading the record…</p></div>
+
+    <section class="sheet prose">
+      <h3>The rules</h3>
+      <p><b>What counts as a rug:</b> <span id="rugdef">the price or the liquidity falls 90% or more below where it was when we scored it, within 72 hours.</span></p>
+      <p><b>When a call is settled:</b> after 72 hours. A token that hasn't collapsed by then counts as having held up. Rugs can settle sooner, as soon as they happen.</p>
+      <p><b>No moving the goalposts:</b> the scoring weights were frozen before collection started. Every call stores the scoring version it was made with.</p>
+      <p id="sample-note"></p>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <p><b>Data by CoinGecko API.</b> New pools from the CoinGecko onchain API, scored with the same engine as the app.</p>
+    <p>CheckAm shows public risk signals. It is not financial advice.</p>
+  </footer>
+</div>
 <script>
-const esc = (t) => String(t ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const COLORS = {"Avoid":"#ef4444","Risky":"#f59e0b","Lower risk":"#22c55e"};
-fetch("/api/receipts/stats").then(r=>r.json()).then(s=>{
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const C = { "Avoid": "red", "Risky": "amber", "Lower risk": "green" };
+const OUT = { pending: "watching", rugged: "rugged", held: "held up", unresolved: "data gone" };
+const ago = (iso) => {
+  const m = Math.max(1, Math.round((Date.now() - new Date(iso)) / 60000));
+  return m < 60 ? `${m}m ago` : m < 48 * 60 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`;
+};
+
+fetch("/api/receipts/stats").then((r) => r.json()).then((s) => {
   const v = s.by_verdict || {};
-  const get = (k) => v[k] || {n:0,rugged:0,held:0,pending:0,resolved:0,rug_rate:null};
-  const avoid = get("Avoid"), risky = get("Risky"), lower = get("Lower risk");
-  const rate = (b) => b.rug_rate === null || b.rug_rate === undefined ? "—" : b.rug_rate + "%";
-  const bar = (label, b, color) => {
-    const w = b.rug_rate || 0;
-    const sub = b.resolved ? `${b.rugged} rugged · ${b.held} held up · ${b.pending} still in 72h window`
-                           : `${b.n} scored · all still inside the 72h window`;
-    return `<div style="margin:12px 0">
-      <div style="display:flex;justify-content:space-between;font-size:14px"><span>${label} (${b.n})</span><b style="color:${color}">${rate(b)}</b></div>
-      <div style="background:#18233c;border-radius:8px;height:18px;overflow:hidden"><div style="width:${w}%;height:100%;background:${color}"></div></div>
-      <div class="fine" style="margin-top:4px">${sub}</div></div>`;
+  const get = (k) => v[k] || { n: 0, rugged: 0, held: 0, pending: 0, resolved: 0, rug_rate: null };
+  const since = s.tracking_since ? new Date(s.tracking_since) : null;
+  // Until the first batch has had its full 72h, only rugs can have settled.
+  // A rate computed then would be 100% by construction, so we show counts instead.
+  const firstWindowDone = since && (Date.now() - since) > 72 * 3600 * 1000;
+  const resolvedTotal = ["Avoid", "Risky", "Lower risk"].reduce((a, k) => a + get(k).resolved, 0);
+  const firstDue = since ? new Date(since.getTime() + 72 * 3600 * 1000) : null;
+
+  const row = (label) => {
+    const b = get(label), c = C[label];
+    const showRate = firstWindowDone && b.resolved >= 5 && b.rug_rate != null;
+    const right = showRate ? `<b class="c-${c}">${b.rug_rate}%</b>` : `<b class="mono" style="color:var(--ink-3)">—</b>`;
+    const w = showRate ? b.rug_rate : 0;
+    const sub = `${b.n} scored · ${b.rugged} rugged · ${b.held} held up · ${b.pending} still being watched`;
+    return `<div class="vrow"><div class="top-line"><span>Called <b class="c-${c}" style="font-family:var(--sans);font-size:15px">${label}</b></span>${right}</div>
+      <div class="meter"><span class="bg-${c}" style="width:${w}%"></span></div><small>${sub}</small></div>`;
   };
-  const resolvedTotal = avoid.resolved + risky.resolved + lower.resolved;
-  const headline = (avoid.resolved >= 5 && lower.resolved >= 5)
-    ? `<p>Of the tokens we flagged <b style="color:#ef4444">AVOID</b>, <b style="color:#ef4444">${rate(avoid)}</b> rugged within 72 hours.</p>
-       <p>Of the tokens we called <b style="color:#22c55e">Lower risk</b>, <b style="color:#22c55e">${rate(lower)}</b> did.</p>`
-    : `<p><b>${s.total_scored}</b> tokens scored so far. Results appear as each one passes its 72-hour window
-       (${resolvedTotal} resolved so far). We publish whatever the numbers show.</p>`;
-  const since = s.tracking_since ? new Date(s.tracking_since).toLocaleString() : "—";
-  const icon = {pending:"⏳", rugged:"💥", held:"✅", unresolved:"❔"};
-  const recent = (s.recent || []).slice(0, 12).map(r => `<tr>
-      <td>${esc(r.symbol)}</td><td>${esc(r.cohort)}</td>
-      <td style="color:${COLORS[r.verdict]||'#fff'}">${esc(r.score)} · ${esc(r.verdict)}</td>
-      <td>${icon[r.outcome]||""} ${esc(r.outcome)}</td></tr>`).join("");
+
+  const avoid = get("Avoid"), lower = get("Lower risk");
+  let headline;
+  if (firstWindowDone && avoid.resolved >= 5 && lower.resolved >= 5) {
+    headline = `<p style="margin:0;font-size:18px">Of tokens we said to <b class="c-red">avoid</b>, <b class="mono c-red">${avoid.rug_rate}%</b> rugged within 72 hours.
+      Of tokens we called <b class="c-green">lower risk</b>, <b class="mono c-green">${lower.rug_rate}%</b> did.</p>`;
+  } else {
+    headline = `<div class="headline-num">${s.total_scored}</div>
+      <p style="margin:6px 0 0;color:var(--ink-2)">tokens scored so far. ${firstWindowDone
+        ? `Rates show up once each verdict has at least 5 settled calls (${resolvedTotal} settled so far).`
+        : `The first batch reaches its 72-hour mark ${firstDue ? firstDue.toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "soon"}. Rates appear after that.`}</p>`;
+  }
+
+  const recent = (s.recent || []).slice(0, 15).map((r) => `<tr>
+      <td><b>${esc(r.symbol)}</b><small>${r.cohort === "trending" ? "trending" : "new launch"} · ${ago(r.checked_at)}</small></td>
+      <td class="num c-${C[r.verdict] || "amber"}">${esc(r.score)}</td>
+      <td class="num">${r.outcome === "rugged" ? `<span class="c-red">rugged</span>` : esc(OUT[r.outcome] || r.outcome)}</td></tr>`).join("");
+
   document.getElementById("stats").innerHTML = `
-    <div class="section-title">Forward-looking track record ${s.mode === "sample" ? "(sample data)" : "(live)"}</div>
-    ${headline}
-    <hr style="border-color:#22304f">
-    ${bar("🔴 Avoid", avoid, COLORS["Avoid"])}
-    ${bar("🟠 Risky", risky, COLORS["Risky"])}
-    ${bar("🟢 Lower risk", lower, COLORS["Lower risk"])}
-    <p class="fine"><b>Rug</b> = ${esc(s.rug_definition)}<br>
-      Scoring ${esc(s.scoring_version)} (weights frozen) · tracking since ${esc(since)} ·
-      ${s.pending} pending · ${s.unresolved} unresolved (token data disappeared, excluded from rates)</p>
-    <div class="section-title" style="margin-top:16px">Latest scored</div>
-    <table style="width:100%;font-size:13px;border-collapse:collapse">
-      <tr style="color:#9fb0d0"><td>Token</td><td>Cohort</td><td>Verdict</td><td>Outcome</td></tr>${recent}</table>`;
-  if (s.mode === "sample") document.getElementById("sample-note").textContent =
-    "Offline demo: these are sample tokens. With a live API key, only real scored tokens are shown.";
-}).catch(()=>document.getElementById("stats").innerHTML="<p class='status'>Could not load stats.</p>");
+    <section class="sheet">${headline}
+      <div class="kpis"><div><b>${s.total_scored}</b><span>scored</span></div><div><b>${resolvedTotal}</b><span>settled</span></div><div><b>${s.pending}</b><span>watching</span></div></div>
+    </section>
+    <section class="sheet"><h3>By verdict · rug rate</h3>${row("Avoid")}${row("Risky")}${row("Lower risk")}
+      <p class="note">Scoring ${esc(s.scoring_version)} · tracking since ${since ? since.toLocaleDateString([], { day: "numeric", month: "short" }) : "—"}
+      ${s.unresolved ? ` · ${s.unresolved} left out because their data disappeared` : ""}${s.mode === "sample" ? " · <b>sample data</b>" : ""}</p></section>
+    <section class="sheet"><h3>Latest calls</h3>
+      <table class="plain"><tr><th>Token</th><th class="num">Score</th><th class="num">Outcome</th></tr>${recent}</table></section>`;
+  if (s.rug_definition) document.getElementById("rugdef").textContent = s.rug_definition.charAt(0).toLowerCase() + s.rug_definition.slice(1);
+  if (s.mode === "sample") document.getElementById("sample-note").textContent = "Offline demo: these are sample tokens. The live site only shows real calls.";
+}).catch(() => { document.getElementById("stats").innerHTML = `<p class="status err">Couldn't load the record. Refresh to try again.</p>`; });
 </script>
 </body>
 </html>

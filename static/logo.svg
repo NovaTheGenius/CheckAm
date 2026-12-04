@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <rect width="64" height="64" rx="14" fill="#0b1220"/>
-  <circle cx="32" cy="32" r="20" fill="none" stroke="#14f195" stroke-width="6"
-    stroke-dasharray="94 126" stroke-linecap="round" transform="rotate(-90 32 32)"/>
-  <text x="32" y="38" font-family="system-ui, sans-serif" font-size="20" font-weight="800"
-    fill="#e8eefc" text-anchor="middle">✓</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#16150f"/><path d="M17 33.5 27.5 44 47 22" fill="none" stroke="#f3f0e8" stroke-width="7" stroke-linecap="square" stroke-linejoin="miter"/></svg>
