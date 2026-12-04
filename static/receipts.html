@@ -29,9 +29,10 @@
 
     <section class="sheet prose">
       <h3>The rules</h3>
-      <p><b>What counts as a rug:</b> <span id="rugdef">the price or the liquidity falls 90% or more below where it was when we scored it, within 72 hours.</span></p>
+      <p><b>What counts as a rug:</b> <span id="rugdef">within 72 hours, the price falls 90% or more below where it was when we scored it, or the liquidity falls 90% or more and the price falls at least 50%.</span></p>
       <p><b>When a call is settled:</b> after 72 hours. A token that hasn't collapsed by then counts as having held up. Rugs can settle sooner, as soon as they happen.</p>
       <p><b>No moving the goalposts:</b> the scoring weights were frozen before collection started. Every call stores the scoring version it was made with.</p>
+      <p id="rule-change"></p>
       <p id="sample-note"></p>
     </section>
   </main>
@@ -97,6 +98,12 @@ fetch("/api/receipts/stats").then((r) => r.json()).then((s) => {
     <section class="sheet"><h3>Latest calls</h3>
       <table class="plain"><tr><th>Token</th><th class="num">Score</th><th class="num">Outcome</th></tr>${recent}</table></section>`;
   if (s.rug_definition) document.getElementById("rugdef").textContent = s.rug_definition.charAt(0).toLowerCase() + s.rug_definition.slice(1);
+  const rc = s.rug_rule_change;
+  if (rc) document.getElementById("rule-change").innerHTML =
+    `<b>Rule change, ${esc(rc.date)}:</b> at first, a 90% liquidity drop counted as a rug on its own. But a pool's liquidity can read zero while the token is fine, ` +
+    `when a token moves to a new pool or the data glitches. So a liquidity drop now also needs the price to fall at least 50%. We made this change before publishing any rates. ` +
+    `${rc.rechecked} earlier rugs were re-checked under the new rule${rc.reclassified ? `, and ${rc.reclassified} (${rc.symbols.map(esc).join(", ")}) went back to being watched` : ""}. ` +
+    `Real misses stay on the record.`;
   if (s.mode === "sample") document.getElementById("sample-note").textContent = "Offline demo: these are sample tokens. The live site only shows real calls.";
 }).catch(() => { document.getElementById("stats").innerHTML = `<p class="status err">Couldn't load the record. Refresh to try again.</p>`; });
 </script>

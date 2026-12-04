@@ -9,9 +9,13 @@ Cohorts
   new       — systematic sample: the newest Solana pools, every 15 minutes
   trending  — every token that enters CoinGecko's Solana trending pools (hourly)
 
-Definition of a rug (fixed up front, never changed):
-  price OR liquidity falls 90%+ below its value at the moment we scored it,
-  within 72 hours. Survives 72h without that -> "held up".
+Definition of a rug (rule v2, 4 Dec 2026, set before any rate was published):
+  within 72 hours of scoring, the price falls 90%+ below its value at scoring time,
+  OR liquidity falls 90%+ AND the price falls 50%+.
+  Survives 72h without that -> "held up".
+  Why the price confirmation: a pool's liquidity can read ~0 while the token is fine
+  (pump.fun migration to a new pool; CoinGecko reserve glitches). Rule v1 counted
+  those as rugs; apply_rug_rule_v2() re-checks those records once.
   Tokens that vanish from CoinGecko data are "unresolved" and excluded
   from the rates (counted and shown separately).
 """
@@ -23,6 +27,16 @@ from app.config import settings
 from app.db import IS_PG, connect
 SCORING_VERSION = "v2.1"
 RUG_DROP = 0.10          # value falls to <=10% of first-scored value
+LIQ_PRICE_CONFIRM = 0.50  # a liquidity-only collapse must come with a 50%+ price drop
+RUG_RULE = "v2"
+RUG_RULE_DATE = "4 Dec 2026"
+
+
+def is_rug(min_price_ratio, min_liq_ratio) -> bool:
+    mpr = 1.0 if min_price_ratio is None else min_price_ratio
+    if mpr <= RUG_DROP:
+        return True
+    return min_liq_ratio is not None and min_liq_ratio <= RUG_DROP and mpr <= LIQ_PRICE_CONFIRM
 WINDOW_H = 72
 NEW_PER_RUN = 12         # newest pools scored every 15 minutes
 VERDICTS = ("Lower risk", "Risky", "Avoid")
@@ -57,6 +71,28 @@ def init_db():
         c.execute(META)
         c.execute("CREATE INDEX IF NOT EXISTS scored_outcome ON scored (is_sample, outcome)")
     _ready = True
+    apply_rug_rule_v2()
+
+
+def apply_rug_rule_v2() -> dict:
+    """One-time, idempotent: re-check calls marked 'rugged' under rule v1. Any that
+    don't meet rule v2 go back to 'pending'; the next measurement run settles them
+    (held up after 72h, or rugged if they collapse later). The result is recorded
+    in meta so the Receipts page can disclose it."""
+    done = _meta_get("rug_rule_v2")
+    if done:
+        return json.loads(done)
+    with connect() as c:
+        rows = c.all("""SELECT mint, symbol, min_price_ratio, min_liq_ratio FROM scored
+                        WHERE is_sample=0 AND outcome='rugged'""")
+        flipped = [r for r in rows if not is_rug(r["min_price_ratio"], r["min_liq_ratio"])]
+        for r in flipped:
+            c.execute("UPDATE scored SET outcome='pending', outcome_at=NULL WHERE mint=?", (r["mint"],))
+    info = {"date": RUG_RULE_DATE, "rechecked": len(rows), "reclassified": len(flipped),
+            "symbols": [r["symbol"] for r in flipped]}
+    _meta_set("rug_rule_v2", json.dumps(info))
+    print(f"[receipts] rug rule v2 applied: {info}", flush=True)
+    return info
 
 
 def exists(mint: str) -> bool:
@@ -217,7 +253,7 @@ async def measure_outcomes() -> dict:
                     lr = (float(liq) / r["liquidity_usd"]) if (liq is not None and r["liquidity_usd"]) else None
                     mpr = min(r["min_price_ratio"] or 1.0, pr)
                     mlr = min(r["min_liq_ratio"] or 1.0, lr) if lr is not None else r["min_liq_ratio"]
-                    if mpr <= RUG_DROP or (mlr is not None and mlr <= RUG_DROP):
+                    if is_rug(mpr, mlr):
                         outcome = "rugged"
                     elif age_h >= WINDOW_H:
                         outcome = "held"
@@ -245,7 +281,9 @@ def stats() -> dict:
         use_sample = 1 if live == 0 else 0      # samples ONLY when there is no live data at all
         first = c.one("SELECT MIN(checked_at) AS t FROM scored WHERE is_sample=?", (use_sample,))["t"]
         out = {"mode": "sample" if use_sample else "live", "scoring_version": SCORING_VERSION,
-               "rug_definition": "Price or liquidity fell 90%+ below its value at scoring time, within 72 hours.",
+               "rug_definition": ("Within 72 hours, the price fell 90%+ below its value at scoring time, "
+                                  "or liquidity fell 90%+ and the price fell 50%+."),
+               "rug_rule": RUG_RULE, "rug_rule_change": json.loads(_meta_get("rug_rule_v2") or "null"),
                "tracking_since": first, "total_scored": 0, "pending": 0, "unresolved": 0,
                "by_verdict": {}, "by_cohort": {}, "recent": [], "last_collected": None}
         for cohort in ("all", "new", "trending"):
