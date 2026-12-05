@@ -33,6 +33,7 @@
       <p><b>When a call is settled:</b> after 72 hours. A token that hasn't collapsed by then counts as having held up.</p>
       <p><b>How the rates are counted:</b> only calls whose full 72-hour window has closed. A rug can show up early but "held up" can only be confirmed at 72 hours, so counting early rugs would make every rate look worse than it is. Rugs on younger calls are still listed below; they join the rate once their window closes.</p>
       <p><b>No moving the goalposts:</b> the scoring weights were frozen before collection started. Every call stores the scoring version it was made with.</p>
+      <p><b>When a rate is shown:</b> only once a verdict has at least 30 settled calls. Fewer than that and one or two tokens swing the rate by tens of points. Until then we show the raw counts, which are always visible. We raised this from 5 to 30 on 5 Dec, after the first 44 calls settled and it was clear 5 was far too few. No call or outcome was changed.</p>
       <p id="rule-change"></p>
       <p id="sample-note"></p>
     </section>
@@ -60,12 +61,13 @@ fetch("/api/receipts/stats").then((r) => r.json()).then((s) => {
   // A rate computed then would be 100% by construction, so we show counts instead.
   const firstWindowDone = since && (Date.now() - since) > 72 * 3600 * 1000;
   const resolvedTotal = ["Avoid", "Risky", "Lower risk"].reduce((a, k) => a + get(k).resolved, 0);
+  const MIN_SETTLED = 30; // per verdict, before its rate is shown (raised from 5 on 5 Dec 2026)
   const firstDue = since ? new Date(since.getTime() + 72 * 3600 * 1000) : null;
 
   const row = (label) => {
     const b = get(label), c = C[label];
-    const showRate = firstWindowDone && b.resolved >= 5 && b.rug_rate != null;
-    const right = showRate ? `<b class="c-${c}">${b.rug_rate}%</b>` : `<b class="mono" style="color:var(--ink-3)">—</b>`;
+    const showRate = firstWindowDone && b.resolved >= MIN_SETTLED && b.rug_rate != null;
+    const right = showRate ? `<b class="c-${c}">${b.rug_rate}%</b>` : `<b class="mono" style="color:var(--ink-3);font-size:13px">${b.resolved}/${MIN_SETTLED} settled</b>`;
     const w = showRate ? b.rug_rate : 0;
     const sub = `${b.n} scored · ${b.rugged} rugged so far · ${b.resolved} settled (${b.settled_rugged ?? 0} rugged, ${b.held} held up) · ${b.pending} watching`;
     return `<div class="vrow"><div class="top-line"><span>Called <b class="c-${c}" style="font-family:var(--sans);font-size:15px">${label}</b></span>${right}</div>
@@ -74,14 +76,14 @@ fetch("/api/receipts/stats").then((r) => r.json()).then((s) => {
 
   const avoid = get("Avoid"), lower = get("Lower risk");
   let headline;
-  if (firstWindowDone && avoid.resolved >= 5 && lower.resolved >= 5) {
+  if (firstWindowDone && avoid.resolved >= MIN_SETTLED && lower.resolved >= MIN_SETTLED) {
     headline = `<p style="margin:0;font-size:18px">Of tokens we said to <b class="c-red">avoid</b>, <b class="mono c-red">${avoid.rug_rate}%</b> rugged within 72 hours.
       Of tokens we called <b class="c-green">lower risk</b>, <b class="mono c-green">${lower.rug_rate}%</b> did.</p>`;
   } else {
     headline = `<div class="headline-num">${s.total_scored}</div>
-      <p style="margin:6px 0 0;color:var(--ink-2)">tokens scored so far. ${firstWindowDone
-        ? `Rates show up once each verdict has at least 5 settled calls (${resolvedTotal} settled so far).`
-        : `The first batch reaches its 72-hour mark ${firstDue ? firstDue.toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "soon"}. Rates appear after that.`}</p>`;
+      <p style="margin:6px 0 0;color:var(--ink-2)">${firstWindowDone
+        ? `tokens scored so far. A verdict's rug rate appears once ${MIN_SETTLED} of its calls have finished their 72-hour window. Most finish over the next few days.`
+        : `tokens scored so far. The first batch reaches its 72-hour mark ${firstDue ? firstDue.toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "soon"}. Rates appear after that.`}</p>`;
   }
 
   const recent = (s.recent || []).slice(0, 15).map((r) => `<tr>
