@@ -223,8 +223,15 @@ async def collect_trending() -> int:
     init_db()
     if not settings.coingecko_api_key:
         return 0
-    data = await _safe_cg("/onchain/networks/solana/trending_pools", {"page": 1}, {})
-    n = await _score_pools((data or {}).get("data", []), "trending", 20)
+    # Since 5 Dec: pages 1-2 of the 24h list + the 1h list (was page 1 only). More established
+    # tokens per hour, same scoring. Duplicates are skipped by _score_pools.
+    import asyncio
+    lists = await asyncio.gather(
+        _safe_cg("/onchain/networks/solana/trending_pools", {"page": 1}, {}),
+        _safe_cg("/onchain/networks/solana/trending_pools", {"page": 2}, {}),
+        _safe_cg("/onchain/networks/solana/trending_pools", {"page": 1, "duration": "1h"}, {}))
+    pools = [p for d in lists for p in (d or {}).get("data", [])]
+    n = await _score_pools(pools, "trending", 30)
     print(f"[receipts] trending cohort +{n}", flush=True)
     return n
 
