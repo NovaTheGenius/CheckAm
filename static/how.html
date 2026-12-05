@@ -32,9 +32,12 @@
         <tr><td>Creator can still mint new tokens<small>Solana RPC</small></td><td class="num">−25</td></tr>
         <tr><td>Creator can freeze your tokens<small>Solana RPC</small></td><td class="num">−20</td></tr>
         <tr><td>Token-2022 traps: permanent delegate, transfer fee over 5%, frozen by default, transfer hook<small>Solana RPC</small></td><td class="num">−40<small>auto Avoid</small></td></tr>
-        <tr><td>No way to sell (honeypot)<small>Jupiter quote</small></td><td class="num">max 10</td></tr>
+        <tr><td>No way to sell (honeypot)<small>Jupiter quote · tokens still on pump.fun's launch curve count as unverified, not honeypots</small></td><td class="num">max 10</td></tr>
         <tr><td>Under 24h old, liquidity under $10k<small>CoinGecko pools</small></td><td class="num">max 39</td></tr>
         <tr><td>Under 24h old, liquidity under $50k<small>CoinGecko pools</small></td><td class="num">max 55</td></tr>
+        <tr><td>Under 24h old, any liquidity <span class="pill-new">v2.2</span><small>CoinGecko pools · a big pool on day one can be pulled just as fast</small></td><td class="num">max 55</td></tr>
+        <tr><td>Liquidity under $1,000 <span class="pill-new">v2.2</span><small>CoinGecko pools</small></td><td class="num">max 25</td></tr>
+        <tr><td>Ticker with hidden or look-alike characters <span class="pill-new">v2.2</span><small>Token metadata · e.g. a Cyrillic “Т” posing as a Latin “T”</small></td><td class="num">max 30</td></tr>
         <tr><td>Top 10 wallets own too much (pools and exchanges not counted)<small>CoinGecko top holders · RPC fallback</small></td><td class="num">−20</td></tr>
         <tr><td>Big holders sitting on profit (dump pressure)<small>CoinGecko top holders PnL</small></td><td class="num">−15</td></tr>
         <tr><td>Thin liquidity<small>CoinGecko pools</small></td><td class="num">−20</td></tr>
@@ -51,7 +54,7 @@
       <p><b class="c-green">60 and up: Lower risk.</b> <b class="c-amber">40 to 59: Risky.</b> <b class="c-red">Under 40: Avoid.</b> Any trap that can take your money sends a token straight to Avoid, whatever its score.</p>
       <p>The best possible score is <b>95</b>. Nothing on-chain is risk-free, so nothing gets 100. “Lower risk” means we found less wrong, not that nothing can go wrong.</p>
       <p>Regulated stablecoins (USDC, EURC, USDT, PYUSD, USDG) keep freeze powers by law, so they get a note explaining that. The note never changes the score. We score the code, not the company.</p>
-      <p>Version <b>v2.1</b>, frozen 4 Dec 2026, before the <a href="/receipts">Receipts</a> record began.</p>
+      <p>Version <b>v2.2</b>, frozen 5 Dec 2026. <a href="/receipts">Receipts</a> showed us three blind spots in v2.1 (frozen 4 Dec), so we added the rules marked <span class="pill-new">v2.2</span>. v2.1's calls stay on the record unchanged.</p>
     </section>
 
     <section class="sheet">

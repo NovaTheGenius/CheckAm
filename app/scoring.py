@@ -9,8 +9,36 @@ Score = 100 − penalties, clamped to 0–95 (never 100 — a perfect score
 would make judges trust the model LESS). Any hard-fail (honeypot,
 Token-2022 trap) forces Avoid regardless of other signals.
 """
-from app.config import CAPS, REGULATED_ISSUERS, THRESHOLDS, UNVERIFIED_HOLDERS_PENALTY, WEIGHTS
+import unicodedata
+
+from app.config import CAPS, DEAD_POOL_USD, REGULATED_ISSUERS, THRESHOLDS, UNVERIFIED_HOLDERS_PENALTY, WEIGHTS
 from app.models import Flag
+
+# Characters with no honest use in a token name: they reverse or hide text (e.g. "\u202eSWOLLEF" shows as FELLOWS).
+HIDDEN_CHARS = set("\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\u200e\u200f\u061c"
+                   "\u200b\u200c\u200d\u2060\ufeff\u180e")
+LOOKALIKE_SCRIPTS = ("CYRILLIC", "GREEK", "ARMENIAN", "CHEROKEE", "COPTIC", "LISU", "ROMAN NUMERAL")
+
+
+def clean_text(s: str) -> str:
+    """Strip direction-flipping and invisible characters (for display on every surface)."""
+    return "".join(ch for ch in (s or "") if ch not in HIDDEN_CHARS)
+
+
+def disguised_name(symbol: str, name: str = "") -> str | None:
+    """Why a ticker/name looks disguised, or None. Tickers are Latin by convention, so Latin-lookalike
+    letters from other scripts (Cyrillic Т, Armenian Տ, Roman numeral Ⅾ, fullwidth Ｂ) are a red flag.
+    Non-Latin names in general (Chinese, Arabic, emoji) are NOT flagged."""
+    if any(ch in HIDDEN_CHARS for ch in (symbol or "") + (name or "")):
+        return "it contains hidden characters that flip or hide text, so what you see isn't the real name"
+    sym = (symbol or "").lstrip("$")
+    for ch in sym:
+        if ch.isascii():
+            continue
+        nm = unicodedata.name(ch, "")
+        if nm.startswith(LOOKALIKE_SCRIPTS) or unicodedata.normalize("NFKC", ch) != ch:
+            return f"the ticker uses look-alike letters (\u201c{ch}\u201d is not a normal Latin letter), a common impersonation trick"
+    return None
 
 
 def verdict_for(score: int, hard_fail: bool = False) -> tuple[str, str]:
@@ -71,6 +99,11 @@ def compute_score_v2(b: dict) -> tuple[int, list[Flag], str, str, bool]:
         flags.append(Flag(label="No way to sell — looks like a honeypot", status="bad",
             detail="We could buy it, but found no route to sell it back to SOL. You may never get out.",
             source=b.get("honeypot_source", "Jupiter round-trip quote (SOL → token → SOL)")))
+    elif hp is None and b.get("launch_curve"):
+        flags.append(Flag(label="Still on pump.fun's launch curve", status="info",
+            detail=("Buying and selling happen on pump.fun's bonding curve. Jupiter can't quote the sale yet, "
+                    "so the sell test is unverified (no penalty). This is normal for brand-new pump.fun tokens."),
+            source="Jupiter round-trip quote (buy routed via Pump.fun)"))
     elif hp is None:
         flags.append(Flag(label="Sell test couldn't run", status="info",
             detail="We couldn't get a live sell quote right now, so this check is unverified (no penalty applied).",
@@ -195,6 +228,30 @@ def compute_score_v2(b: dict) -> tuple[int, list[Flag], str, str, bool]:
         flags.append(Flag(label="Brand-new token with a thin pool", status="warn",
             detail="Under 24h old with under $50k liquidity. Score capped at Risky until it builds a track record.",
             source="CoinGecko pools (age + liquidity)"))
+    elif age < 24:
+        # v2.2: in v2.1, half of brand-new pools rated Lower risk rugged. A big pool on day one
+        # can be pulled just as fast; it needs a day of history before it can rate Lower risk.
+        if score > CAPS["new_pool"]:
+            score = CAPS["new_pool"]
+        flags.append(Flag(label="Brand-new pool, big liquidity", status="warn",
+            detail=("Under 24h old. A big pool on day one can be pulled just as fast, and many rugs start "
+                    "exactly like this. Capped at Risky until it has 24 hours of history."),
+            source="CoinGecko pools (age) · CheckAm Receipts v2.1 findings"))
+
+    if liq < DEAD_POOL_USD:
+        if score > CAPS["dead_pool"]:
+            score = CAPS["dead_pool"]
+        flags.append(Flag(label="Almost no money in the pool", status="bad",
+            detail=f"Under ${DEAD_POOL_USD:,} of liquidity. Even a small sale would crash the price. Score capped (Avoid).",
+            source="CoinGecko tokens/{addr}/pools"))
+
+    why = disguised_name(b.get("symbol", ""), b.get("name", ""))
+    if why:
+        if score > CAPS["disguised_name"]:
+            score = CAPS["disguised_name"]
+        flags.insert(0, Flag(label="Name is disguised", status="bad",
+            detail=f"Careful: {why}. Score capped (Avoid).",
+            source="Token metadata (CoinGecko token info)"))
 
     issuer = REGULATED_ISSUERS.get(b.get("address", ""))
     if issuer:

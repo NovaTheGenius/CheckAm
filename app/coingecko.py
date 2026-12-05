@@ -20,7 +20,7 @@ import httpx
 from app.config import FX_FALLBACK, SOL_MINT, settings
 from app.jupiter import exit_test as jup_exit_test
 from app.models import CheckResult, Holder
-from app.scoring import compute_score_v2, dump_pressure_index
+from app.scoring import clean_text, compute_score_v2, dump_pressure_index
 from app.solana_rpc import get_largest_holders, get_mint_info
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -130,6 +130,7 @@ def _build_result(query, address, name, symbol, price_usd, currency, sim_amount,
     currency = currency.upper()
     fx = _fx(currency)
     score, flags, verdict, color, hard_fail = compute_score_v2(bundle)
+    name, symbol = clean_text(name), clean_text(symbol)   # disguise already scored; never display it raw
     price_local = price_usd * fx
     if honeypot is True:
         sim_note = "⚠️ You could buy this, but we found no way to sell it back to SOL. Likely a honeypot."
@@ -396,7 +397,7 @@ async def _live_check(query: str, sim_amount: float, currency: str) -> CheckResu
         "dump_pressure": dump_p, "liquidity_usd": liq_total, "buy_size_usd": buy_usd,
         "pool_age_hours": pool_age, "sell_pressure_pct": sell_p,
         "holder_trend_pct": holder_trend, "listed": listed, "market_cap_usd": mcap,
-        "address": address,
+        "address": address, "launch_curve": ex.get("curve", False), "symbol": symbol, "name": name,
     }
     return _build_result(query, address, name, symbol, price_usd, currency, sim_amount,
                          bundle, tokens, sim_impact, exit_rec, exit_pct, honeypot,

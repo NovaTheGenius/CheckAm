@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from app import receipts
 from app.actions import BLINK_HEADERS, ActionError, build_action_card, build_swap, report_link
 from app.sharecard import sharecard_response
-from app import telegram_bot
+from app import telegram_bot, usage
 from app.coingecko import check_token
 from app.config import SUPPORTED_CURRENCIES, settings
 from app.models import CheckRequest, CheckResult
@@ -203,6 +203,7 @@ async def check_get(q: str = Query(..., min_length=2, max_length=100),
                     currency: str = Query("USD", max_length=8)):
     currency = _currency(currency)
     result = await check_token(q, sim_amount, currency)
+    await usage.count("web")
     if result is None:
         raise HTTPException(status_code=404, detail="Token not found. Check the address and try again, or try BONK / WIF.")
     return result
@@ -211,6 +212,7 @@ async def check_get(q: str = Query(..., min_length=2, max_length=100),
 @app.post("/api/check", response_model=CheckResult)
 async def check_post(body: CheckRequest):
     result = await check_token(body.address, body.sim_amount, _currency(body.currency))
+    await usage.count("web")
     if result is None:
         raise HTTPException(status_code=404, detail="Token not found.")
     return result
@@ -226,6 +228,7 @@ async def wallet_xray(wallet: str = Query(..., min_length=32, max_length=44),
     if not BASE58.match(wallet):
         raise HTTPException(status_code=400, detail="That doesn't look like a Solana wallet address.")
     holdings = await get_token_accounts(wallet)
+    await usage.count("wallet")
     amounts: dict[str, float] = {}
     for h in holdings:
         amounts[h["mint"]] = amounts.get(h["mint"], 0.0) + h["amount"]
@@ -282,7 +285,17 @@ async def cron_receipts(request: Request, key: str = ""):
 
 @app.get("/api/receipts/stats")
 def receipts_stats():
-    return receipts.stats()
+    # ~10 queries on Neon: cache for 60 s per instance (data only changes every 15 min anyway)
+    import time
+    now = time.time()
+    if _stats_cache["t"] and now - _stats_cache["t"] < 60:
+        return _stats_cache["v"]
+    v = receipts.stats()
+    _stats_cache.update(t=now, v=v)
+    return v
+
+
+_stats_cache: dict = {"t": 0.0, "v": None}
 
 
 # ----------------------------- SOLANA BLINK -----------------------------
@@ -299,7 +312,9 @@ def _blink(content: dict, status: int = 200) -> JSONResponse:
 
 @app.get("/api/actions/check")
 async def blink_get(mint: str = Query("", max_length=64)):
-    return _blink(await build_action_card(mint))
+    card = await build_action_card(mint)
+    await usage.count("blink")
+    return _blink(card)
 
 
 @app.post("/api/actions/check")

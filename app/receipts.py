@@ -25,7 +25,24 @@ from datetime import datetime, timedelta, timezone
 from app.coingecko import _safe_cg, check_token
 from app.config import settings
 from app.db import IS_PG, connect
-SCORING_VERSION = "v2.1"
+from app.scoring import clean_text
+SCORING_VERSION = "v2.2"
+VERSIONS = ("v2.2", "v2.1")
+CASE_MIN_LIQ = 1_000                 # "called it / missed it" lists only show pools this size or bigger          # newest first; every call keeps the version it was made with
+VERSION_NOTES = {
+    "v2.2": {"date": "5 Dec 2026", "changes": [
+        "Brand-new pools (under 24 hours) can no longer rate Lower risk, however much liquidity they show.",
+        "Pools with under $1,000 of liquidity are always Avoid.",
+        "Tickers with hidden or look-alike characters are always Avoid.",
+        "A pump.fun token that Jupiter can't quote a sale for is 'unverified', not a honeypot. "
+        "pump.fun's launch curve always lets you sell."]},
+    "v2.1": {"date": "4 Dec 2026", "found": [
+        "Among brand-new pools, tokens it rated Lower risk rugged about half the time, because a big pool "
+        "on day one looked safe. That's a classic setup: seed a big pool, then pull it.",
+        "Two pools holding $2 and $29 still scored 60 and 70.",
+        "591 pump.fun tokens were wrongly flagged as honeypots.",
+        "Tickers with hidden or look-alike characters rugged at about twice the normal rate and weren't penalised."]},
+}
 RUG_DROP = 0.10          # value falls to <=10% of first-scored value
 LIQ_PRICE_CONFIRM = 0.50  # a liquidity-only collapse must come with a 50%+ price drop
 RUG_RULE = "v2"
@@ -274,6 +291,29 @@ async def measure_outcomes() -> dict:
 
 
 # ----------------------------- stats -----------------------------
+def _bucket(c, where: str, args: tuple, cutoff: str) -> dict:
+    bucket = {}
+    for v in VERDICTS:
+        r = c.one(f"""SELECT COUNT(*) AS n,
+                SUM(CASE WHEN outcome='rugged' THEN 1 ELSE 0 END) AS rugged,
+                SUM(CASE WHEN outcome='held' THEN 1 ELSE 0 END) AS held,
+                SUM(CASE WHEN outcome='pending' THEN 1 ELSE 0 END) AS pending,
+                SUM(CASE WHEN outcome='unresolved' THEN 1 ELSE 0 END) AS unresolved,
+                SUM(CASE WHEN outcome='rugged' AND checked_at<=? THEN 1 ELSE 0 END) AS m_rugged,
+                SUM(CASE WHEN outcome='held' AND checked_at<=? THEN 1 ELSE 0 END) AS m_held
+                FROM scored WHERE {where} AND verdict=?""", (cutoff, cutoff, *args, v))
+        rug, held = int(r["rugged"] or 0), int(r["held"] or 0)
+        # Rates use ONLY calls whose full 72h window has closed. Rugs can settle early but
+        # "held up" can only settle at 72h, so counting early rugs would inflate every rate.
+        m_rug, m_held = int(r["m_rugged"] or 0), int(r["m_held"] or 0)
+        resolved = m_rug + m_held
+        bucket[v] = {"n": int(r["n"] or 0), "rugged": rug, "held": held,
+                     "pending": int(r["pending"] or 0), "unresolved": int(r["unresolved"] or 0),
+                     "resolved": resolved, "settled_rugged": m_rug, "settled_held": m_held,
+                     "rug_rate": round(m_rug / resolved * 100, 1) if resolved else None}
+    return bucket
+
+
 def stats() -> dict:
     init_db()
     with connect() as c:
@@ -281,46 +321,58 @@ def stats() -> dict:
         use_sample = 1 if live == 0 else 0      # samples ONLY when there is no live data at all
         first = c.one("SELECT MIN(checked_at) AS t FROM scored WHERE is_sample=?", (use_sample,))["t"]
         cutoff = (_now() - timedelta(hours=WINDOW_H)).isoformat()
-        out = {"mode": "sample" if use_sample else "live", "rate_basis": "calls whose 72h window has closed", "scoring_version": SCORING_VERSION,
+        out = {"mode": "sample" if use_sample else "live", "rate_basis": "calls whose 72h window has closed",
+               "scoring_version": SCORING_VERSION,
                "rug_definition": ("Within 72 hours, the price fell 90%+ below its value at scoring time, "
                                   "or liquidity fell 90%+ and the price fell 50%+."),
                "rug_rule": RUG_RULE, "rug_rule_change": json.loads(_meta_get("rug_rule_v2") or "null"),
                "tracking_since": first, "total_scored": 0, "pending": 0, "unresolved": 0,
-               "by_verdict": {}, "by_cohort": {}, "recent": [], "last_collected": None}
-        for cohort in ("all", "new", "trending"):
-            where = "is_sample=?" + ("" if cohort == "all" else " AND cohort=?")
-            args = (use_sample,) if cohort == "all" else (use_sample, cohort)
-            bucket = {}
-            for v in VERDICTS:
-                r = c.one(f"""SELECT COUNT(*) AS n,
-                        SUM(CASE WHEN outcome='rugged' THEN 1 ELSE 0 END) AS rugged,
-                        SUM(CASE WHEN outcome='held' THEN 1 ELSE 0 END) AS held,
-                        SUM(CASE WHEN outcome='pending' THEN 1 ELSE 0 END) AS pending,
-                        SUM(CASE WHEN outcome='unresolved' THEN 1 ELSE 0 END) AS unresolved,
-                        SUM(CASE WHEN outcome='rugged' AND checked_at<=? THEN 1 ELSE 0 END) AS m_rugged,
-                        SUM(CASE WHEN outcome='held' AND checked_at<=? THEN 1 ELSE 0 END) AS m_held
-                        FROM scored WHERE {where} AND verdict=?""", (cutoff, cutoff, *args, v))
-                rug, held = int(r["rugged"] or 0), int(r["held"] or 0)
-                # Rates use ONLY calls whose full 72h window has closed. Rugs can settle early but
-                # "held up" can only settle at 72h, so counting early rugs would inflate every rate.
-                m_rug, m_held = int(r["m_rugged"] or 0), int(r["m_held"] or 0)
-                resolved = m_rug + m_held
-                bucket[v] = {"n": int(r["n"] or 0), "rugged": rug, "held": held,
-                             "pending": int(r["pending"] or 0), "unresolved": int(r["unresolved"] or 0),
-                             "resolved": resolved, "settled_rugged": m_rug, "settled_held": m_held,
-                             "rug_rate": round(m_rug / resolved * 100, 1) if resolved else None}
-            if cohort == "all":
-                out["by_verdict"] = bucket
-                out["total_scored"] = sum(b["n"] for b in bucket.values())
-                out["pending"] = sum(b["pending"] for b in bucket.values())
-                out["unresolved"] = sum(b["unresolved"] for b in bucket.values())
-            else:
-                out["by_cohort"][cohort] = bucket
-        out["recent"] = c.all("""SELECT symbol, mint, cohort, score, verdict, outcome, checked_at,
-                                 min_price_ratio FROM scored WHERE is_sample=?
-                                 ORDER BY checked_at DESC LIMIT 25""", (use_sample,))
+               "by_verdict": {}, "by_cohort": {}, "versions": [], "recent": [], "called": [], "missed": [],
+               "last_collected": None}
+
+        # Every version, each judged ONLY on the calls it made itself.
+        for ver in VERSIONS:
+            span = c.one("SELECT COUNT(*) AS n, MIN(checked_at) AS a, MAX(checked_at) AS b FROM scored "
+                         "WHERE is_sample=? AND scoring_version=?", (use_sample, ver))
+            if not span["n"] and ver != SCORING_VERSION:
+                continue
+            out["versions"].append({"version": ver, "current": ver == SCORING_VERSION, "n": int(span["n"] or 0),
+                                    "from": span["a"], "to": span["b"], **VERSION_NOTES.get(ver, {}),
+                                    "by_verdict": _bucket(c, "is_sample=? AND scoring_version=?",
+                                                          (use_sample, ver), cutoff)})
+        cur = out["versions"][0]
+        out["by_verdict"] = cur["by_verdict"]          # headline = current model only
+        out["current_since"] = cur["from"]
+        for cohort in ("new", "trending"):
+            out["by_cohort"][cohort] = _bucket(c, "is_sample=? AND scoring_version=? AND cohort=?",
+                                               (use_sample, SCORING_VERSION, cohort), cutoff)
+        everything = _bucket(c, "is_sample=?", (use_sample,), cutoff)
+        out["total_scored"] = sum(b["n"] for b in everything.values())
+        out["pending"] = sum(b["pending"] for b in everything.values())
+        out["unresolved"] = sum(b["unresolved"] for b in everything.values())
+        out["settled_total"] = sum(b["resolved"] for b in everything.values())
+
+        cols = """symbol, mint, cohort, score, verdict, outcome, checked_at, outcome_at, min_price_ratio,
+                  liquidity_usd, scoring_version"""
+        out["recent"] = c.all(f"SELECT {cols} FROM scored WHERE is_sample=? ORDER BY checked_at DESC LIMIT 25",
+                              (use_sample,))
+        # Hits and misses, side by side. Misses are never hidden.
+        # Same filter for both lists: pools of $1k+ at scoring time (a $2 pool "rugging" proves nothing).
+        out["called"] = c.all(f"""SELECT {cols} FROM scored WHERE is_sample=? AND outcome='rugged'
+                                 AND verdict='Avoid' AND liquidity_usd>=? ORDER BY outcome_at DESC LIMIT 8""",
+                              (use_sample, CASE_MIN_LIQ))
+        out["missed"] = c.all(f"""SELECT {cols} FROM scored WHERE is_sample=? AND outcome='rugged'
+                                 AND verdict='Lower risk' AND liquidity_usd>=? ORDER BY outcome_at DESC LIMIT 8""",
+                              (use_sample, CASE_MIN_LIQ))
+        out["missed_total"] = c.one("""SELECT COUNT(*) AS n FROM scored WHERE is_sample=? AND outcome='rugged'
+                                       AND verdict='Lower risk'""", (use_sample,))["n"]
+        out["called_total"] = c.one("""SELECT COUNT(*) AS n FROM scored WHERE is_sample=? AND outcome='rugged'
+                                       AND verdict='Avoid'""", (use_sample,))["n"]
         lc = c.one("SELECT v FROM meta WHERE k='last_new'")
         out["last_collected"] = lc["v"] if lc else None
+    for k in ("recent", "called", "missed"):
+        for r in out[k]:
+            r["symbol"] = clean_text(r.get("symbol") or "")
     # back-compat keys
     out["total_live"] = live
     out["sample"] = out["total_scored"] if use_sample else 0

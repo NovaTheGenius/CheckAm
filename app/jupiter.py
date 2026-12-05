@@ -56,7 +56,8 @@ async def exit_test(token_mint: str, amount_local: float, fx: float, sol_usd: fl
         recovered_local, pct, honeypot (True/False/None), method ("jupiter"|"estimate"),
         tokens (float|None)
     """
-    out = {"recovered_local": 0.0, "pct": 0.0, "honeypot": None, "method": "estimate", "tokens": None}
+    out = {"recovered_local": 0.0, "pct": 0.0, "honeypot": None, "method": "estimate", "tokens": None,
+           "curve": False}
     if fx <= 0 or amount_local <= 0:
         return out
     buy_usd = amount_local / fx
@@ -80,9 +81,15 @@ async def exit_test(token_mint: str, amount_local: float, fx: float, sol_usd: fl
                            honeypot=False, method="jupiter")
                 return out
             if s_status == "noroute":
-                # You can buy it, but there is no way back. Textbook honeypot.
-                out.update(recovered_local=0.0, pct=0.0, honeypot=True, method="jupiter")
-                return out
+                labels = " ".join(str((x.get("swapInfo") or {}).get("label", "")) for x in buy_q.get("routePlan", []))
+                if "pump" in labels.lower():
+                    # Still on pump.fun's bonding curve: the program always lets you sell there, but
+                    # Jupiter often can't quote that leg. Unknown, NOT a honeypot (v2.2 fix).
+                    out["curve"] = True
+                else:
+                    # You can buy it, but there is no way back. Textbook honeypot.
+                    out.update(recovered_local=0.0, pct=0.0, honeypot=True, method="jupiter")
+                    return out
         # buy noroute (not routable yet) or errors -> unknown, fall through to estimate
 
     rec, pct = _estimate(amount_local, buy_usd, liquidity_usd)

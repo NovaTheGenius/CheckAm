@@ -1,6 +1,6 @@
 // CheckAm frontend — vanilla JS, no build step.
 const $ = (id) => document.getElementById(id);
-const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = (t) => String(t ?? "").replace(/[\u202A-\u202E\u2066-\u2069\u200B-\u200F\u2060\uFEFF\u061C]/g, "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const SYM = { USD: "$", NGN: "₦", EUR: "€", GBP: "£", INR: "₹", BRL: "R$", IDR: "Rp", TRY: "₺", AED: "AED ", PHP: "₱", KES: "KSh ", ZAR: "R", GHS: "GH₵" };
 const DEFAULT_AMOUNT = { USD: 50, NGN: 50000, EUR: 50, GBP: 40, INR: 4000, BRL: 250, IDR: 800000, TRY: 1700, AED: 180, PHP: 2900, KES: 6500, ZAR: 900, GHS: 600 };
 
@@ -206,3 +206,9 @@ document.addEventListener("error", (e) => {
   const t = e.target;
   if (t && t.tagName === "IMG" && t.hasAttribute("data-drop-on-error")) t.remove();
 }, true);
+
+// Proof strip: live count of scored launches (fails silently to the static text)
+fetch("/api/receipts/stats").then((r) => r.ok ? r.json() : null).then((s) => {
+  const el = document.getElementById("proofN");
+  if (el && s && s.total_scored) el.textContent = Number(s.total_scored).toLocaleString();
+}).catch(() => {});

@@ -178,6 +178,8 @@ async def _check_and_reply(msg: dict, query: str, currency: str = "USD", silent_
         return
     text, buttons = format_result(r)
     await reply(msg, text, buttons)
+    from app import usage
+    await usage.count("telegram")
 
 
 # ----------------------------- update handler -----------------------------

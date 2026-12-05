@@ -40,10 +40,16 @@ CAPS = {
     "honeypot": 10,                 # no sell route
     "new_and_tiny": 39,             # pool < 24h AND liquidity < $10k  -> Avoid
     "new_and_thin": 55,             # pool < 24h AND liquidity < $50k  -> Risky at best
+    # v2.2 (5 Dec 2026), added after Receipts showed where v2.1 failed:
+    "new_pool": 55,                 # pool < 24h, ANY liquidity        -> Risky at best
+    "dead_pool": 25,                # liquidity < $1k                  -> Avoid
+    "disguised_name": 30,           # bidi/zero-width/lookalike chars  -> Avoid
 }
+DEAD_POOL_USD = 1_000
 UNVERIFIED_HOLDERS_PENALTY = 10     # token < 7 days old and no holder data at all
 
-# Weights + caps above are FROZEN as SCORING_VERSION "v2.1" (frozen 4 Dec 2026).
+# Weights + caps above are FROZEN as SCORING_VERSION "v2.2" (frozen 5 Dec 2026; v2.1 = 4 Dec, without
+# the three v2.2 caps and with Jupiter's pump.fun no-sell-quote counted as a honeypot).
 # Receipts records the version with every verdict. Do not edit without bumping the version.
 
 # Regulated stablecoin issuers: context only — never changes the score.
