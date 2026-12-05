@@ -43,6 +43,7 @@ The same check shows up in four places:
 The rules are fixed and public:
 - **A rug** is a price drop of 90%+ within 72 hours of scoring, *or* a liquidity drop of 90%+ together with a price drop of 50%+.
 - **Rates only count calls whose full 72-hour window has closed.** A rug can be recorded early, but "held up" can only be confirmed at 72 hours. Counting early rugs would make every rate look worse than it is.
+- **A verdict's rate is only shown once it has 30+ settled calls.** With fewer, one or two tokens swing it by tens of points. Until then the page shows raw counts. (This threshold was 5 until 5 Dec; that change is disclosed on the page.)
 - **The scoring weights were frozen before collection started.** Every call stores the scoring version it was made with.
 - **The rug rule was changed once,** on 4 Dec, to require that the price falls too (a liquidity drain alone no longer counts). That change is dated and disclosed on the page, with the 4 calls it reclassified. Calls that were genuinely wrong stay counted.
 
