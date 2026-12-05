@@ -27,6 +27,16 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 _cache: dict[str, tuple[float, CheckResult]] = {}
 CACHE_TTL = 90           # seconds — one full check is ~6 CoinGecko calls; cache hard
 _resolve_cache: dict[str, str] = {}
+CACHE_MAX = 2000         # entries per cache; keys come from user input, so memory must stay bounded
+
+
+def _cache_put(d: dict, key, value) -> None:
+    """Insert as newest; when full, evict the oldest 10% (dicts keep insertion order)."""
+    d.pop(key, None)
+    if len(d) >= CACHE_MAX:
+        for k in list(d)[: CACHE_MAX // 10]:
+            d.pop(k, None)
+    d[key] = value
 _fx_live: dict[str, float] = {}
 _fx_ts = 0.0
 BASE58 = re.compile(r"^[1-9A-HJ-NP-Za-km-z]{32,44}$")
@@ -100,7 +110,7 @@ async def _resolve_address(query: str) -> str | None:
                               "developer_data": "false"}, {})
         mint = ((coin or {}).get("platforms") or {}).get("solana")
         if mint:
-            _resolve_cache[key] = mint
+            _cache_put(_resolve_cache, key, mint)
             return mint
     # 2) Onchain pool search (catches tokens not listed on CoinGecko yet)
     pools = await _safe_cg("/onchain/search/pools", {"query": key, "network": "solana"}, {})
@@ -108,7 +118,7 @@ async def _resolve_address(query: str) -> str | None:
         name = p.get("attributes", {}).get("name", "")
         if name.split(" / ")[0].strip().lower() == key:
             mint = p["relationships"]["base_token"]["data"]["id"].split("_", 1)[1]
-            _resolve_cache[key] = mint
+            _cache_put(_resolve_cache, key, mint)
             return mint
     return None
 
@@ -418,5 +428,5 @@ async def check_token(query: str, sim_amount: float = 50.0, currency: str = "USD
         result = _demo_result(query, sim_amount, currency)
 
     if result is not None:
-        _cache[cache_key] = (now, result)
+        _cache_put(_cache, cache_key, (now, result))
     return result

@@ -65,5 +65,5 @@ class CheckResult(BaseModel):
 
 class CheckRequest(BaseModel):
     address: str = Field(..., min_length=32, max_length=44)
-    sim_amount: float = 50.0
-    currency: str = "USD"
+    sim_amount: float = Field(50.0, gt=0, le=1e9, allow_inf_nan=False)
+    currency: str = Field("USD", max_length=8)

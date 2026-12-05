@@ -148,7 +148,7 @@ function render(d) {
     <div class="r-sec r-head">
       <div><div class="sym">${esc(d.symbol)}</div>
         <div class="name">${esc(d.name)} · <span class="tag ${d.source === "live" ? "live" : "demo"}">${d.source === "live" ? "live" : "demo"}</span></div></div>
-      ${d.image_url ? `<img src="${esc(d.image_url)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+      ${d.image_url ? `<img src="${esc(d.image_url)}" alt="" loading="lazy" data-drop-on-error>` : ""}
     </div>
     <div class="r-sec verdict ${v}">
       <div class="score"><span class="n">${d.score}</span><span class="of">/95</span></div>
@@ -200,3 +200,9 @@ async function check() {
 // Shared links: /?q=<address> runs the check straight away
 const shared = new URLSearchParams(location.search).get("q");
 if (shared) { $("q").value = shared; check(); }
+
+// Broken token logos just disappear (no inline handlers: the CSP forbids them)
+document.addEventListener("error", (e) => {
+  const t = e.target;
+  if (t && t.tagName === "IMG" && t.hasAttribute("data-drop-on-error")) t.remove();
+}, true);

@@ -56,7 +56,80 @@ app = FastAPI(
     title="CheckAm",
     description="Before you buy, check am. Global Solana token safety for mobile — X Blink, Telegram Group Guard, Receipts track record.",
     lifespan=lifespan,
+    docs_url=None, redoc_url=None, openapi_url=None,   # no public API explorer in production
 )
+
+
+# ----------------------------- security -----------------------------
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+       "img-src 'self' data: https:; connect-src 'self'; font-src 'self' data:; "
+       "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+SECURITY_HEADERS = {
+    "Content-Security-Policy": CSP,
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
+}
+
+# Per-IP sliding-window limits (requests per 60 s). Serverless instances each keep their own
+# window, so this stops a single script from draining our API quotas; it isn't a DDoS shield.
+RATE_LIMITS = [("/api/wallet", 8), ("/api/check", 40), ("/api/sharecard", 60), ("/api/actions/", 120)]
+_hits: dict[tuple[str, str], list[float]] = {}
+
+
+def _client_ip(request: Request) -> str:
+    # On Vercel, x-real-ip / x-forwarded-for are set by the edge, not the client
+    return (request.headers.get("x-real-ip")
+            or request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+            or (request.client.host if request.client else "?"))
+
+
+def _rate_limited(request: Request) -> int:
+    """0 if allowed, else seconds to wait."""
+    import time
+    path = request.url.path
+    rule = next(((pfx, lim) for pfx, lim in RATE_LIMITS if path.startswith(pfx)), None)
+    if not rule or request.method == "OPTIONS":
+        return 0
+    now = time.time()
+    key = (_client_ip(request), rule[0])
+    window = [t for t in _hits.get(key, ()) if now - t < 60]
+    if len(window) >= rule[1]:
+        _hits[key] = window
+        return max(1, int(60 - (now - window[0])) + 1)
+    window.append(now)
+    _hits[key] = window
+    if len(_hits) > 20000:                       # bound memory: forget idle clients
+        for k in [k for k, v in _hits.items() if not v or now - v[-1] > 60]:
+            _hits.pop(k, None)
+    return 0
+
+
+@app.middleware("http")
+async def security_middleware(request: Request, call_next):
+    wait = _rate_limited(request)
+    if wait:
+        resp = JSONResponse({"detail": "Too many requests. Wait a minute and try again.",
+                             "message": "Too many requests. Wait a minute and try again."},
+                            status_code=429, headers={"Retry-After": str(wait)})
+        if request.url.path.startswith("/api/actions/"):
+            resp.headers.update(BLINK_HEADERS)
+    else:
+        resp = await call_next(request)
+    for k, v in SECURITY_HEADERS.items():
+        resp.headers.setdefault(k, v)
+    return resp
+
+
+def _currency(currency: str) -> str:
+    c = (currency or "USD").upper()
+    if c not in SUPPORTED_CURRENCIES:
+        raise HTTPException(status_code=400, detail=f"Unsupported currency. Try: {', '.join(SUPPORTED_CURRENCIES)}")
+    return c
+
+
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
@@ -79,8 +152,9 @@ def how_page():
 async def telegram_webhook(request: Request):
     """Telegram -> CheckAm. Rejects calls without our secret header; otherwise always 200
     (a non-200 makes Telegram retry the same update over and over)."""
+    import hmac
     secret = settings.telegram_webhook_secret
-    if not secret or request.headers.get("x-telegram-bot-api-secret-token") != secret:
+    if not secret or not hmac.compare_digest(request.headers.get("x-telegram-bot-api-secret-token", ""), secret):
         raise HTTPException(status_code=401, detail="unauthorized")
     try:
         await telegram_bot.handle_update(await request.json())
@@ -124,10 +198,10 @@ def examples():
 
 
 @app.get("/api/check", response_model=CheckResult)
-async def check_get(q: str = Query(..., min_length=2),
-                    sim_amount: float = 50.0, currency: str = "USD"):
-    if currency.upper() not in SUPPORTED_CURRENCIES:
-        raise HTTPException(status_code=400, detail=f"Unsupported currency. Try: {', '.join(SUPPORTED_CURRENCIES)}")
+async def check_get(q: str = Query(..., min_length=2, max_length=100),
+                    sim_amount: float = Query(50.0, gt=0, le=1e9, allow_inf_nan=False),
+                    currency: str = Query("USD", max_length=8)):
+    currency = _currency(currency)
     result = await check_token(q, sim_amount, currency)
     if result is None:
         raise HTTPException(status_code=404, detail="Token not found. Check the address and try again, or try BONK / WIF.")
@@ -136,17 +210,21 @@ async def check_get(q: str = Query(..., min_length=2),
 
 @app.post("/api/check", response_model=CheckResult)
 async def check_post(body: CheckRequest):
-    result = await check_token(body.address, body.sim_amount, body.currency)
+    result = await check_token(body.address, body.sim_amount, _currency(body.currency))
     if result is None:
         raise HTTPException(status_code=404, detail="Token not found.")
     return result
 
 
 @app.get("/api/wallet")
-async def wallet_xray(wallet: str = Query(..., min_length=32, max_length=44), currency: str = "USD"):
+async def wallet_xray(wallet: str = Query(..., min_length=32, max_length=44),
+                      currency: str = Query("USD", max_length=8)):
     """Wallet X-Ray: find the holdings that actually matter (by value) and score them in parallel."""
     import asyncio
-    from app.coingecko import _safe_cg, _fx
+    from app.coingecko import BASE58, _safe_cg, _fx
+    currency = _currency(currency)
+    if not BASE58.match(wallet):
+        raise HTTPException(status_code=400, detail="That doesn't look like a Solana wallet address.")
     holdings = await get_token_accounts(wallet)
     amounts: dict[str, float] = {}
     for h in holdings:
@@ -254,6 +332,10 @@ def blink_options(rest: str = ""):
 
 
 @app.get("/api/sharecard")
-async def sharecard(address: str = Query(..., min_length=32, max_length=44), currency: str = "USD",
-                    format: str = "wide"):
+async def sharecard(address: str = Query(..., min_length=32, max_length=44),
+                    currency: str = Query("USD", max_length=8), format: str = Query("wide", max_length=8)):
+    from app.coingecko import BASE58
+    currency = _currency(currency)
+    if not BASE58.match(address):
+        raise HTTPException(status_code=400, detail="That doesn't look like a Solana token address.")
     return await sharecard_response(address, currency, "square" if format == "square" else "wide")

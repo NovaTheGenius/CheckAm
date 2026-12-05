@@ -1,9 +1,10 @@
-fastapi==0.115.6
+fastapi==0.165.2
+starlette==1.10.0
 uvicorn[standard]==0.34.0
 httpx==0.28.1
 pydantic==2.10.4
 pydantic-settings==2.7.0
-python-dotenv==1.0.1
-pillow==11.0.0
+python-dotenv==1.2.2
+pillow==13.0.0
 apscheduler==3.10.4
 psycopg[binary]==3.2.3
