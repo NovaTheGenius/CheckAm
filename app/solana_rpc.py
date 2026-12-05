@@ -71,6 +71,12 @@ async def get_mint_info(mint: str) -> dict:
     if not res or not res.get("value"):
         return {}
     data = res["value"].get("data", {})
+    # Wallets, programs and other non-token accounts come back as raw [bytes, encoding], not parsed JSON.
+    # Token *accounts* (holdings) parse but have type "account". Neither is a mint, so say so plainly:
+    # reading authority fields off them would wrongly look like "no mint authority".
+    if (not isinstance(data, dict) or data.get("program") not in ("spl-token", "spl-token-2022")
+            or (data.get("parsed") or {}).get("type") != "mint"):
+        return {"not_a_mint": True}
     program = data.get("program")
     is_2022 = program == "spl-token-2022"
     parsed = data.get("parsed", {}).get("info", {})

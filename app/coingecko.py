@@ -275,6 +275,8 @@ async def _live_check(query: str, sim_amount: float, currency: str) -> CheckResu
     holder_count = holders_meta.get("count")
 
     rpc = rpc or {}
+    if rpc.get("not_a_mint"):
+        return None  # a wallet / program / token account, not a token: "not found", no crash
     mint_live = _authority(rpc.get("mint_authority_live"), info.get("mint_authority"))
     freeze_live = _authority(rpc.get("freeze_authority_live"), info.get("freeze_authority"))
     traps = rpc.get("token2022_traps", [])
