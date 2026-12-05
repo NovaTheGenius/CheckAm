@@ -144,7 +144,7 @@ def format_result(r) -> tuple[str, list]:
         lines.append(f"\nSell test: put in {_money(r.sim_amount, r.currency)}, get back "
                      f"{_money(r.exit_recovered, r.currency)}"
                      + (" (estimate)" if r.exit_method != "jupiter" else ""))
-    lines.append(f"\n<i>Data by CoinGecko API · not financial advice</i>")
+    lines.append(f"\n<i>Powered by <a href=\"https://www.coingecko.com/en/api?utm_source=checkam&utm_medium=referral\">CoinGecko API</a> · not financial advice</i>")
     report = f"{settings.public_url}/?q={r.address}"
     buttons = [{"text": "Full report", "url": report}]
     if r.can_buy:
@@ -265,9 +265,9 @@ async def setup(base_url: str) -> None:
     print("setMyDescription:", await tg("setMyDescription", description=(
         "Before you buy, check am. Send any Solana token address or ticker and get a risk check in seconds: "
         "who controls it, who holds it, and whether you can actually sell it. Add me to a group and I'll "
-        "check every token address people post. Data by CoinGecko API. Not financial advice.")))
+        "check every token address people post. Powered by CoinGecko API. Not financial advice.")))
     print("setMyShortDescription:", await tg("setMyShortDescription", short_description=(
-        "Solana token risk checks, right in your chats. Data by CoinGecko API.")))
+        "Solana token risk checks, right in your chats. Powered by CoinGecko API.")))
 
 
 if __name__ == "__main__":

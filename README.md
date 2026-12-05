@@ -22,6 +22,8 @@ Paste a Solana token address, or just type `BONK`. In a few seconds you get:
 - **A real sell test.** CheckAm asks Jupiter for a round-trip quote: *put in ₦50,000 → what comes back?* If there's no way to sell, it's a honeypot, and the score is capped at 10.
 - **Prices in 13 currencies:** USD, NGN, EUR, GBP, INR, BRL, IDR, TRY, AED, PHP, KES, ZAR and GHS.
 
+<p align="center"><img src="docs/blink-cards.png" width="640" alt="Blink verdict cards: BONK 95/95 Lower risk (buy buttons shown) and FG 0/95 Avoid (no buy button)"><br><sub>The Blink's verdict cards. BONK (left) gets buy buttons. FG, a real honeypot, gets none.</sub></p>
+
 The same check shows up in four places:
 
 | Where | What it does |
@@ -33,8 +35,10 @@ The same check shows up in four places:
 
 ## The Receipts
 
-> **Since 1 Dec 2026, CheckAm has scored 325+ new Solana tokens at launch and published how each call played out.**
+> **Since 1 Dec 2026, CheckAm has scored 680+ new Solana tokens at launch and published how each call played out.**
 > Live numbers: **[checkam-beige.vercel.app/receipts](https://checkam-beige.vercel.app/receipts)**
+
+<p align="center"><img src="docs/receipts-mobile.png" width="300" alt="The Receipts page on a phone: headline rug rates by verdict, scored / settled / watching counts"></p>
 
 The rules are fixed and public:
 - **A rug** is a price drop of 90%+ within 72 hours of scoring, *or* a liquidity drop of 90%+ together with a price drop of 50%+.
@@ -82,7 +86,10 @@ Open http://localhost:8000, on your phone if it's on the same Wi-Fi.
 
 The API key lives only in the backend `.env`. The browser never sees it, and every CoinGecko call goes through the server.
 
-## CoinGecko data used
+## How CoinGecko API is used
+
+CoinGecko's onchain API is the core data source. Every verdict, flag and Receipts outcome comes from it, cross-checked with Solana RPC where it matters (mint and freeze authority).
+
 
 | Endpoint | Powers |
 |---|---|
@@ -96,7 +103,7 @@ The API key lives only in the backend `.env`. The browser never sees it, and eve
 | `/onchain/search/pools` · `/search` · `/coins/{id}` | typing `BONK` instead of an address |
 | `/exchange_rates` | the 13 local currencies |
 
-## Solana integration
+## How Solana is used
 
 - **Solana Actions / Blink** (spec v2.4): typed linked actions, a custom-amount parameter, `actions.json`, CORS, and unsigned Jupiter swap transactions passed through untouched. CheckAm never signs, never holds funds, and takes no fee. A test swap simulates cleanly on mainnet. Registry review with Dialect is pending; until it's approved, the Blink runs on dial.to.
 - **Token-2022 extension parsing** straight from the mint account via RPC.
@@ -113,6 +120,10 @@ The API key lives only in the backend `.env`. The browser never sees it, and eve
 | `GET, POST /api/actions/check?mint=<mint>` | Solana Action (Blink) |
 | `POST /api/telegram/webhook` | Telegram bot (secret-header protected) |
 
+## Built during the hackathon
+
+Everything in this repo was built from **1 Dec 2026** onward, for this hackathon. The first commit is dated 1 Dec, and the full history is public. It includes the scoring engine, the Blink, the Telegram bot, Receipts, the PWA and the share cards. Nothing was forked or reskinned from a template.
+
 ## Stack
 
 Python 3.12, FastAPI, httpx, Pillow, Postgres (Neon) or SQLite. The frontend is plain HTML/CSS/JS, with no build step and no framework. It's hosted on Vercel.
@@ -125,6 +136,6 @@ Lighthouse (mobile) scores 100 for performance, accessibility, best practices an
 
 ---
 
-**Data by [CoinGecko API](https://www.coingecko.com/en/api).** Built in Lagos for the CoinGecko × Superteam Long Tail Hackathon (Consumer Apps). *"Check am"* is Nigerian Pidgin for *"check it"*.
+**Powered by [CoinGecko API](https://www.coingecko.com/en/api?utm_source=checkam&utm_medium=referral).** Built in Lagos for the CoinGecko × Superteam Long Tail Hackathon (Consumer Apps). *"Check am"* is Nigerian Pidgin for *"check it"*.
 
 *CheckAm reports risk signals from public data. It is not financial advice and can't guarantee any token is safe.*

@@ -84,7 +84,7 @@ async def build_action_card(mint: str) -> dict:
         "type": "action",
         "icon": _icon(res.address),
         "title": f"CheckAm: {res.symbol} is {res.verdict.lower()} ({res.score}/95)",
-        "description": desc + "\n\nData by CoinGecko API. Not financial advice.",
+        "description": desc + "\n\nPowered by CoinGecko API. Not financial advice.",
         "label": "Check",
         "links": {"actions": actions},
     }

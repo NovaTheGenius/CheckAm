@@ -162,7 +162,7 @@ function render(d) {
     <div class="r-sec"><h2>Who holds it</h2>${holdersBlock(d)}</div>
     <div class="r-sec foot-sec">
       <div class="addr"><code>${esc(d.address)}</code><button type="button" id="copyAddr">Copy</button></div>
-      <div>Data by CoinGecko API · checked ${new Date(d.checked_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · <a href="/how-we-score">how we score</a></div>
+      <div>Powered by <a href="https://www.coingecko.com/en/api?utm_source=checkam&utm_medium=referral" target="_blank" rel="noopener">CoinGecko API</a> · checked ${new Date(d.checked_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · <a href="/how-we-score">how we score</a></div>
     </div>`;
 
   const reveal = $("reveal");

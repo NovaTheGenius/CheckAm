@@ -107,7 +107,7 @@ async def make_card(mint: str, currency: str = "USD") -> bytes | None:
     # footer
     for xx in range(76, W - 76, 14):
         d.line(_p(xx, 520, xx + 7, 520), fill=LINE, width=2 * S)
-    d.text(_p(76, 540), "Data by CoinGecko API", font=_f(22), fill=INK2)
+    d.text(_p(76, 540), "Powered by CoinGecko API", font=_f(22), fill=INK2)
     right = "Not financial advice · checkam-beige.vercel.app"
     d.text(((W - 76) * S - d.textlength(right, font=_f(22, "reg")), 540 * S), right, font=_f(22, "reg"), fill=INK3)
 
@@ -150,7 +150,7 @@ async def make_square(mint: str) -> bytes | None:
         y += 60
     for xx in range(92, Wq - 92, 16):
         d.line(_p(xx, 940, xx + 8, 940), fill=LINE, width=2 * S)
-    d.text(_p(92, 962), "Data by CoinGecko API", font=_f(26), fill=INK2)
+    d.text(_p(92, 962), "Powered by CoinGecko API", font=_f(26), fill=INK2)
     nfa = "Not financial advice"
     d.text(((Wq - 92) * S - d.textlength(nfa, font=_f(26, "reg")), 962 * S), nfa, font=_f(26, "reg"), fill=INK3)
     img = img.resize((Wq, Hq), Image.LANCZOS)
