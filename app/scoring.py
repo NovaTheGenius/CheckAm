@@ -15,8 +15,9 @@ from app.config import CAPS, DEAD_POOL_USD, REGULATED_ISSUERS, THRESHOLDS, UNVER
 from app.models import Flag
 
 # Characters with no honest use in a token name: they reverse or hide text (e.g. "\u202eSWOLLEF" shows as FELLOWS).
+# Zero-width joiner / non-joiner are NOT here: emoji sequences (🐈‍⬛) and some scripts need them.
 HIDDEN_CHARS = set("\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\u200e\u200f\u061c"
-                   "\u200b\u200c\u200d\u2060\ufeff\u180e")
+                   "\u200b\u2060\ufeff\u180e")
 LOOKALIKE_SCRIPTS = ("CYRILLIC", "GREEK", "ARMENIAN", "CHEROKEE", "COPTIC", "LISU", "ROMAN NUMERAL")
 
 
@@ -36,7 +37,10 @@ def disguised_name(symbol: str, name: str = "") -> str | None:
         if ch.isascii():
             continue
         nm = unicodedata.name(ch, "")
-        if nm.startswith(LOOKALIKE_SCRIPTS) or unicodedata.normalize("NFKC", ch) != ch:
+        folded = unicodedata.normalize("NFKC", ch)
+        if folded.isdigit():
+            continue   # superscript/subscript digits (HOMER³) are styling, not impersonation
+        if nm.startswith(LOOKALIKE_SCRIPTS) or folded != ch:
             return f"the ticker uses look-alike letters (\u201c{ch}\u201d is not a normal Latin letter), a common impersonation trick"
     return None
 

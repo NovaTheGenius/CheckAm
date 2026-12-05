@@ -1,7 +1,7 @@
 <p align="center"><img src="static/logo.svg" width="72" alt="CheckAm logo"></p>
 
 <h1 align="center">CheckAm</h1>
-<p align="center"><b>Before you buy, check am.</b><br>A Solana token safety check that works where people actually buy tokens: in X, in Telegram, and on their phones.</p>
+<p align="center"><b>Before you buy, check am.</b><br>A Solana token safety check that works where people actually buy tokens: in X, in Telegram, and on their phones.<br><b>And it publishes its own track record.</b></p>
 
 <p align="center">
   <a href="https://checkam-beige.vercel.app"><b>Live app</b></a> ·
@@ -15,11 +15,19 @@
 
 ---
 
+### Other token checkers give you a score. CheckAm also shows you its track record.
+
+Since 1 Dec 2026, CheckAm has scored **1,400+ new Solana tokens the minute they launched**, watched each one for 72 hours, and published every outcome on **[a public Receipts page](https://checkam-beige.vercel.app/receipts)**, misses included.
+
+That record already paid for itself. It showed that our first model (**v2.1**) had blind spots, the worst being that **brand-new pools with big liquidity were rated Lower risk, and about half of them rugged**. So we fixed it in public: **v2.2** went live on 5 Dec, v2.1's calls stay on the page unedited, and v2.2 is judged only on calls it made itself. [What we found and what we changed ↓](#what-receipts-caught-in-our-own-model)
+
+---
+
 Paste a Solana token address, or just type `BONK`. In a few seconds you get:
 
 - **A 0–95 Trust Score** and a verdict: *Lower risk*, *Risky* or *Avoid*. It never says "safe", and it never gives 100.
 - **The reasons in plain words.** For example: who can still mint or freeze the token, how much the top 10 wallets own, how thin the liquidity is, and whether holders are leaving.
-- **A real sell test.** CheckAm asks Jupiter for a round-trip quote: *put in ₦50,000 → what comes back?* If there's no way to sell, it's a honeypot, and the score is capped at 10.
+- **A real sell test.** CheckAm asks Jupiter for a round-trip quote: *put in ₦50,000 → what comes back?* If you can buy but there's no way to sell, it's a honeypot, and the score is capped at 10. (Tokens still on pump.fun's launch curve are marked "unverified" instead, because the curve always lets you sell even when Jupiter can't quote it.)
 - **Prices in 13 currencies:** USD, NGN, EUR, GBP, INR, BRL, IDR, TRY, AED, PHP, KES, ZAR and GHS.
 
 <p align="center"><img src="docs/blink-cards.png" width="640" alt="Blink verdict cards: BONK 95/95 Lower risk (buy buttons shown) and FG 0/95 Avoid (no buy button)"><br><sub>The Blink's verdict cards. BONK (left) gets buy buttons. FG, a real honeypot, gets none.</sub></p>
@@ -35,8 +43,10 @@ The same check shows up in four places:
 
 ## The Receipts
 
-> **Since 1 Dec 2026, CheckAm has scored 680+ new Solana tokens at launch and published how each call played out.**
+> **Since 1 Dec 2026, CheckAm has scored 1,400+ new Solana tokens at launch and published how each call played out.**
 > Live numbers: **[checkam-beige.vercel.app/receipts](https://checkam-beige.vercel.app/receipts)**
+
+Every 15 minutes CheckAm scores the 12 newest Solana pools, plus every token newly entering CoinGecko's trending pools each hour, using the same engine as the app. Each call is stored with its score, verdict, price, liquidity and scoring version. CoinGecko's `tokens/multi` endpoint then tracks every open call until its 72 hours are up. The page shows both lists side by side: **"We said avoid. It rugged."** and **"We said lower risk. It rugged anyway."**
 
 <p align="center"><img src="docs/receipts-mobile.png" width="300" alt="The Receipts page on a phone: headline rug rates by verdict, scored / settled / watching counts"></p>
 
@@ -44,8 +54,22 @@ The rules are fixed and public:
 - **A rug** is a price drop of 90%+ within 72 hours of scoring, *or* a liquidity drop of 90%+ together with a price drop of 50%+.
 - **Rates only count calls whose full 72-hour window has closed.** A rug can be recorded early, but "held up" can only be confirmed at 72 hours. Counting early rugs would make every rate look worse than it is.
 - **A verdict's rate is only shown once it has 30+ settled calls.** With fewer, one or two tokens swing it by tens of points. Until then the page shows raw counts. (This threshold was 5 until 5 Dec; that change is disclosed on the page.)
-- **The scoring weights were frozen before collection started.** Every call stores the scoring version it was made with.
+- **Each scoring version is frozen while it runs,** and every call stores the version it was made with. When the record shows a flaw, we release a new version instead of quietly editing the old one. Old calls are never re-scored or deleted, and each version is judged only on its own calls.
+- **"Held up" is not "good buy".** Most tokens we say to avoid never crash, because almost nobody trades them; they just quietly die. That still counts as "held up", so Avoid's rug rate understates how bad those tokens are. We kept the strict crash rule anyway, because it's harder to bend in our favour.
 - **The rug rule was changed once,** on 4 Dec, to require that the price falls too (a liquidity drain alone no longer counts). That change is dated and disclosed on the page, with the 4 calls it reclassified. Calls that were genuinely wrong stay counted.
+
+### What Receipts caught in our own model
+
+After four days, v2.1's record (1,426 calls) showed four problems:
+
+| What v2.1 got wrong | Evidence on the record | v2.2 fix (5 Dec) |
+|---|---|---|
+| Brand-new pools with **big** liquidity were rated Lower risk. Seeding a big pool and then pulling it is a classic rug. | Among brand-new pools, 13 of 26 calls rated Lower risk had rugged by 5 Dec (e.g. KRON scored 90 with a $257k pool, then its price fell 100%). | Any pool under 24h old is capped at **55 (Risky)**, whatever its liquidity. |
+| Nearly empty pools could still score well | Pools holding $2 and $29 scored 60 and 70 | Under $1,000 of liquidity is always **Avoid** |
+| pump.fun tokens on the launch curve were flagged as honeypots | Up to 591 false "no way to sell" flags: Jupiter quotes the buy but not the sell on the curve (every one we re-tested was a launch-curve token) | Marked "unverified", not "honeypot" |
+| Disguised tickers weren't penalised: hidden right-to-left characters, and look-alike letters such as a Cyrillic "Т" posing as a Latin "T" | Only 4 such calls, but 3 rugged (vs 21% for everything else). Small sample; the real reason for the rule is that these tricks have no honest use | Always **Avoid**; the name is cleaned before display everywhere |
+
+The fixes add rules. No existing weight was changed.
 
 ## How we score
 
@@ -66,7 +90,7 @@ The score starts at 100, penalties are subtracted, and the result is clamped to 
 | No holder data and < 7 days old | CoinGecko | −10 |
 | Listed on CoinGecko | CoinGecko `info` | +5 |
 
-There are also two caps for the riskiest group of tokens. A token under 24h old with under $10k liquidity is capped at 39 (Avoid). Under 24h with under $50k is capped at 55 (Risky). Every flag in the app shows the exact data source it came from. The full method, in plain English, is at **[/how-we-score](https://checkam-beige.vercel.app/how-we-score)**.
+There are also caps for the riskiest tokens. Under 24h old with under $10k liquidity: capped at 39 (Avoid). Under 24h old with any other liquidity: capped at 55 (Risky; v2.2). Under $1,000 of liquidity: capped at 25. A ticker with hidden or look-alike characters: capped at 30 (both v2.2). Every flag in the app shows the exact data source it came from. The full method, in plain English, is at **[/how-we-score](https://checkam-beige.vercel.app/how-we-score)**.
 
 ## Run it in 2 minutes
 

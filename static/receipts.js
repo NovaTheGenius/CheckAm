@@ -1,5 +1,5 @@
 // Strip direction-flipping / invisible characters, then HTML-escape
-const esc = (t) => String(t ?? "").replace(/[\u202A-\u202E\u2066-\u2069\u200B-\u200F\u2060\uFEFF\u061C]/g, "")
+const esc = (t) => String(t ?? "").replace(/[\u202A-\u202E\u2066-\u2069\u200B\u200E\u200F\u2060\uFEFF\u061C]/g, "")
   .replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const C = { "Avoid": "red", "Risky": "amber", "Lower risk": "green" };
 const OUT = { pending: "watching", rugged: "rugged", held: "held up", unresolved: "data gone" };

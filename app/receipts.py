@@ -40,8 +40,10 @@ VERSION_NOTES = {
         "Among brand-new pools, tokens it rated Lower risk rugged about half the time, because a big pool "
         "on day one looked safe. That's a classic setup: seed a big pool, then pull it.",
         "Two pools holding $2 and $29 still scored 60 and 70.",
-        "591 pump.fun tokens were wrongly flagged as honeypots.",
-        "Tickers with hidden or look-alike characters rugged at about twice the normal rate and weren't penalised."]},
+        "Up to 591 pump.fun tokens were wrongly flagged as honeypots, because Jupiter can't quote a sale "
+        "on pump.fun's launch curve.",
+        "Tickers with hidden or look-alike characters weren't penalised. Only 4 such calls, but 3 rugged, "
+        "and these tricks have no honest use."]},
 }
 RUG_DROP = 0.10          # value falls to <=10% of first-scored value
 LIQ_PRICE_CONFIRM = 0.50  # a liquidity-only collapse must come with a 50%+ price drop
