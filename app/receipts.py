@@ -35,13 +35,16 @@ VERSION_NOTES = {
         "Pools with under $1,000 of liquidity are always Avoid.",
         "Tickers with hidden or look-alike characters are always Avoid.",
         "A pump.fun token that Jupiter can't quote a sale for is 'unverified', not a honeypot. "
-        "pump.fun's launch curve always lets you sell."]},
+        "pump.fun's launch curve always lets you sell.",
+        "Patch, same day: that rule now covers every launchpad curve (Raydium LaunchLab, Meteora and others), "
+        "and a token that 5+ wallets sold on-chain in the last 24h is never called a honeypot. "
+        "No v2.2 call had been affected."]},
     "v2.1": {"date": "4 Dec 2026", "found": [
         "Among brand-new pools, tokens it rated Lower risk rugged about half the time, because a big pool "
         "on day one looked safe. That's a classic setup: seed a big pool, then pull it.",
         "Two pools holding $2 and $29 still scored 60 and 70.",
-        "Up to 591 pump.fun tokens were wrongly flagged as honeypots, because Jupiter can't quote a sale "
-        "on pump.fun's launch curve.",
+        "Up to 637 tokens were wrongly flagged as honeypots (596 of them pump.fun launches), because Jupiter "
+        "can't quote a sale on launchpad venues.",
         "Tickers with hidden or look-alike characters weren't penalised. Only 4 such calls, but 3 rugged, "
         "and these tricks have no honest use."]},
 }

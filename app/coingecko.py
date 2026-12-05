@@ -57,6 +57,8 @@ def _sym(currency: str) -> str:
             "KES": "KSh", "ZAR": "R", "GHS": "GH₵"}.get(currency.upper(), currency + " ")
 
 
+SOLD_ONCHAIN_MIN = 5  # distinct 24h sellers that rule out a strict honeypot
+
 async def _cg_get(path: str, params: dict | None = None) -> dict:
     headers = {"accept": "application/json"}
     if settings.coingecko_api_key:
@@ -295,6 +297,7 @@ async def _live_check(query: str, sim_amount: float, currency: str) -> CheckResu
     # --- pools: total liquidity, deepest pool, oldest pool, 24h buys vs sells ---
     pdata = (pools_j or {}).get("data", []) or []
     liq_total, deepest, ages, buys, sells, mcap = 0.0, 0.0, [], 0, 0, 0.0
+    sellers = 0
     reserves_tokens = []
     for p in pdata:
         a = p.get("attributes", {})
@@ -308,6 +311,7 @@ async def _live_check(query: str, sim_amount: float, currency: str) -> CheckResu
         tx = (a.get("transactions") or {}).get("h24") or {}
         buys += int(tx.get("buys") or 0)
         sells += int(tx.get("sells") or 0)
+        sellers += int(tx.get("sellers") or 0)
         if price_usd > 0 and r > 0:
             reserves_tokens.append(r / 2 / price_usd)
     pool_age = max(ages) if ages else 0.0
@@ -383,6 +387,10 @@ async def _live_check(query: str, sim_amount: float, currency: str) -> CheckResu
     ex = await jup_exit_test(address, sim_amount, fx, sol_usd, deepest,
                              int(decimals) if decimals is not None else None)
     honeypot = True if info.get("is_honeypot") == "yes" else ex["honeypot"]
+    sold_onchain = False
+    if honeypot is True and info.get("is_honeypot") != "yes" and sellers >= SOLD_ONCHAIN_MIN:
+        # Jupiter found no sell route, but real wallets sold it on-chain today: not a honeypot.
+        honeypot, sold_onchain = None, True
     hp_source = ("GeckoTerminal honeypot flag" if info.get("is_honeypot") == "yes"
                  else "Jupiter round-trip quote (SOL → token → SOL)")
     exit_pct = 0.0 if honeypot is True else round(ex["pct"], 1)
@@ -397,7 +405,8 @@ async def _live_check(query: str, sim_amount: float, currency: str) -> CheckResu
         "dump_pressure": dump_p, "liquidity_usd": liq_total, "buy_size_usd": buy_usd,
         "pool_age_hours": pool_age, "sell_pressure_pct": sell_p,
         "holder_trend_pct": holder_trend, "listed": listed, "market_cap_usd": mcap,
-        "address": address, "launch_curve": ex.get("curve", False), "symbol": symbol, "name": name,
+        "address": address, "launch_curve": ex.get("curve", False),
+        "launch_venue": ex.get("venue"), "sold_onchain": sold_onchain, "sellers_24h": sellers, "symbol": symbol, "name": name,
     }
     return _build_result(query, address, name, symbol, price_usd, currency, sim_amount,
                          bundle, tokens, sim_impact, exit_rec, exit_pct, honeypot,

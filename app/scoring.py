@@ -104,10 +104,17 @@ def compute_score_v2(b: dict) -> tuple[int, list[Flag], str, str, bool]:
             detail="We could buy it, but found no route to sell it back to SOL. You may never get out.",
             source=b.get("honeypot_source", "Jupiter round-trip quote (SOL → token → SOL)")))
     elif hp is None and b.get("launch_curve"):
-        flags.append(Flag(label="Still on pump.fun's launch curve", status="info",
-            detail=("Buying and selling happen on pump.fun's bonding curve. Jupiter can't quote the sale yet, "
-                    "so the sell test is unverified (no penalty). This is normal for brand-new pump.fun tokens."),
-            source="Jupiter round-trip quote (buy routed via Pump.fun)"))
+        venue = b.get("launch_venue") or "pump.fun"
+        flags.append(Flag(label=f"Sell test unverified ({venue})", status="info",
+            detail=(f"This token trades on {venue}, a launchpad venue that lets you sell, but Jupiter can't "
+                    "quote the sale yet. So the sell test is unverified, not a honeypot (no penalty). "
+                    "Normal for brand-new launchpad tokens."),
+            source=f"Jupiter round-trip quote (buy routed via {venue})"))
+    elif hp is None and b.get("sold_onchain"):
+        flags.append(Flag(label="Sell route not found, but people are selling", status="info",
+            detail=(f"Jupiter couldn't quote a sale, but {b.get('sellers_24h', 0)} wallets sold this token "
+                    "on-chain in the last 24h, so it isn't a honeypot. Sell test unverified (no penalty)."),
+            source="Jupiter quote + CoinGecko pool trades (24h sellers)"))
     elif hp is None:
         flags.append(Flag(label="Sell test couldn't run", status="info",
             detail="We couldn't get a live sell quote right now, so this check is unverified (no penalty applied).",

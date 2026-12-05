@@ -18,6 +18,11 @@ from app.config import SOL_MINT, settings
 NO_ROUTE_CODES = ("COULD_NOT_FIND_ANY_ROUTE", "TOKEN_NOT_TRADABLE", "NO_ROUTES_FOUND")
 
 
+# Route labels Jupiter uses for launchpad venues -> display name.
+LAUNCHPADS = (("pump.fun amm", "PumpSwap"), ("pumpswap", "PumpSwap"), ("pump", "pump.fun"), ("launchlab", "Raydium LaunchLab"), ("dynamic bonding", "Meteora"),
+              ("dbc", "Meteora"), ("moonshot", "Moonshot"), ("boop", "boop.fun"))
+
+
 async def _quote(in_mint: str, out_mint: str, amount: int) -> tuple[str, dict | None]:
     """Returns ("ok", quote) | ("noroute", None) | ("error", None)."""
     if amount <= 0:
@@ -57,7 +62,7 @@ async def exit_test(token_mint: str, amount_local: float, fx: float, sol_usd: fl
         tokens (float|None)
     """
     out = {"recovered_local": 0.0, "pct": 0.0, "honeypot": None, "method": "estimate", "tokens": None,
-           "curve": False}
+           "curve": False, "venue": None}
     if fx <= 0 or amount_local <= 0:
         return out
     buy_usd = amount_local / fx
@@ -82,10 +87,13 @@ async def exit_test(token_mint: str, amount_local: float, fx: float, sol_usd: fl
                 return out
             if s_status == "noroute":
                 labels = " ".join(str((x.get("swapInfo") or {}).get("label", "")) for x in buy_q.get("routePlan", []))
-                if "pump" in labels.lower():
-                    # Still on pump.fun's bonding curve: the program always lets you sell there, but
-                    # Jupiter often can't quote that leg. Unknown, NOT a honeypot (v2.2 fix).
+                venue = next((name for key, name in LAUNCHPADS if key in labels.lower()), None)
+                if venue:
+                    # Bought through a launchpad (pump.fun, Raydium LaunchLab, Meteora DBC...). These
+                    # programs let you sell, but Jupiter often can't quote that leg. Unknown, NOT a
+                    # honeypot (v2.2 rule; widened beyond pump.fun on 5 Dec).
                     out["curve"] = True
+                    out["venue"] = venue
                 else:
                     # You can buy it, but there is no way back. Textbook honeypot.
                     out.update(recovered_local=0.0, pct=0.0, honeypot=True, method="jupiter")

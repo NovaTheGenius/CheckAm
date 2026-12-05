@@ -27,7 +27,7 @@ Paste a Solana token address, or just type `BONK`. In a few seconds you get:
 
 - **A 0–95 Trust Score** and a verdict: *Lower risk*, *Risky* or *Avoid*. It never says "safe", and it never gives 100.
 - **The reasons in plain words.** For example: who can still mint or freeze the token, how much the top 10 wallets own, how thin the liquidity is, and whether holders are leaving.
-- **A real sell test.** CheckAm asks Jupiter for a round-trip quote: *put in ₦50,000 → what comes back?* If you can buy but there's no way to sell, it's a honeypot, and the score is capped at 10. (Tokens still on pump.fun's launch curve are marked "unverified" instead, because the curve always lets you sell even when Jupiter can't quote it.)
+- **A real sell test.** CheckAm asks Jupiter for a round-trip quote: *put in ₦50,000 → what comes back?* If you can buy but there's no way to sell, it's a honeypot, and the score is capped at 10. (Tokens still on a launchpad curve such as pump.fun or Raydium LaunchLab are marked "unverified" instead, because the curve lets you sell even when Jupiter can't quote it. Same if 5+ wallets sold the token on-chain in the last 24h.)
 - **Prices in 13 currencies:** USD, NGN, EUR, GBP, INR, BRL, IDR, TRY, AED, PHP, KES, ZAR and GHS.
 
 <p align="center"><img src="docs/blink-cards.png" width="640" alt="Blink verdict cards: BONK 95/95 Lower risk (buy buttons shown) and FG 0/95 Avoid (no buy button)"><br><sub>The Blink's verdict cards. BONK (left) gets buy buttons. FG, a real honeypot, gets none.</sub></p>
@@ -48,7 +48,12 @@ The same check shows up in four places:
 
 Every 15 minutes CheckAm scores the 12 newest Solana pools, plus every token newly entering CoinGecko's trending pools each hour, using the same engine as the app. Each call is stored with its score, verdict, price, liquidity and scoring version. CoinGecko's `tokens/multi` endpoint then tracks every open call until its 72 hours are up. The page shows both lists side by side: **"We said avoid. It rugged."** and **"We said lower risk. It rugged anyway."**
 
-<p align="center"><img src="docs/receipts-mobile.png" width="300" alt="The Receipts page on a phone: headline rug rates by verdict, scored / settled / watching counts"></p>
+<p align="center">
+  <img src="docs/receipts-cases.png" width="300" alt="Receipts page: 'We said avoid. It rugged.' next to 'We said lower risk. It rugged anyway.'">
+  &nbsp;
+  <img src="docs/receipts-v21-findings.png" width="300" alt="Receipts page: the v2.1 record, what it got wrong, and what changed in v2.2">
+  <br><sub>Live Receipts page, 5 Dec. Left: hits and misses side by side. Right: v2.1's record, what it got wrong, and the v2.2 fixes.</sub>
+</p>
 
 The rules are fixed and public:
 - **A rug** is a price drop of 90%+ within 72 hours of scoring, *or* a liquidity drop of 90%+ together with a price drop of 50%+.
@@ -66,7 +71,7 @@ After four days, v2.1's record (1,426 calls) showed four problems:
 |---|---|---|
 | Brand-new pools with **big** liquidity were rated Lower risk. Seeding a big pool and then pulling it is a classic rug. | Among brand-new pools, 13 of 26 calls rated Lower risk had rugged by 5 Dec (e.g. KRON scored 90 with a $257k pool, then its price fell 100%). | Any pool under 24h old is capped at **55 (Risky)**, whatever its liquidity. |
 | Nearly empty pools could still score well | Pools holding $2 and $29 scored 60 and 70 | Under $1,000 of liquidity is always **Avoid** |
-| pump.fun tokens on the launch curve were flagged as honeypots | Up to 591 false "no way to sell" flags: Jupiter quotes the buy but not the sell on the curve (every one we re-tested was a launch-curve token) | Marked "unverified", not "honeypot" |
+| Launchpad tokens (pump.fun, Raydium LaunchLab) were flagged as honeypots | Up to 637 false "no way to sell" flags, 596 of them pump.fun launches: Jupiter quotes the buy but not the sell on launchpad venues (every one we re-tested traded on a launchpad) | Marked "unverified", not "honeypot" (any launchpad curve, or 5+ wallets sold it today) |
 | Disguised tickers weren't penalised: hidden right-to-left characters, and look-alike letters such as a Cyrillic "Т" posing as a Latin "T" | Only 4 such calls, but 3 rugged (vs 21% for everything else). Small sample; the real reason for the rule is that these tricks have no honest use | Always **Avoid**; the name is cleaned before display everywhere |
 
 The fixes add rules. No existing weight was changed.
