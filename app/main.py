@@ -7,6 +7,7 @@ Surfaces (all front doors to scoring.py):
   Blink    /api/actions/check  Solana Action (unfurl + gated swap)
   Telegram bot         (app/telegram_bot.py, webhook at /api/telegram/webhook)
 """
+import json
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -22,7 +23,7 @@ from app import telegram_bot, usage
 from app.coingecko import check_token
 from app.config import SUPPORTED_CURRENCIES, settings
 from app.models import CheckRequest, CheckResult
-from app.solana_rpc import get_token_accounts
+from app.solana_rpc import TooLarge, get_token_accounts
 
 BASE = Path(__file__).resolve().parent.parent
 STATIC = BASE / "static"
@@ -75,7 +76,7 @@ SECURITY_HEADERS = {
 
 # Per-IP sliding-window limits (requests per 60 s). Serverless instances each keep their own
 # window, so this stops a single script from draining our API quotas; it isn't a DDoS shield.
-RATE_LIMITS = [("/api/wallet", 8), ("/api/check", 40), ("/api/sharecard", 60), ("/api/actions/", 120)]
+RATE_LIMITS = [("/api/wallet", 8), ("/api/check", 40), ("/api/sharecard", 60), ("/api/actions/", 120), ("/t/", 60)]
 _hits: dict[tuple[str, str], list[float]] = {}
 
 
@@ -136,6 +137,49 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 @app.api_route("/", methods=["GET", "HEAD"])
 def home():
     return FileResponse(STATIC / "index.html")
+
+
+@app.get("/t/{mint}", include_in_schema=False)
+async def token_share_page(mint: str):
+    """Share link for one token: /t/<mint>. X, WhatsApp and Telegram read the meta tags and show the
+    verdict card as a large preview, with no Blink registry needed. People get sent straight to the full check."""
+    from html import escape
+    from fastapi.responses import HTMLResponse, RedirectResponse
+    from app.coingecko import BASE58
+    if not BASE58.match(mint) or not 32 <= len(mint) <= 44:
+        return RedirectResponse("/", status_code=302)
+    base = settings.public_url
+    try:
+        r = await check_token(mint, 50, "USD")
+    except Exception:
+        r = None
+    if r:
+        title = f"{r.symbol}: {r.score}/95 · {r.verdict}"
+        bad = [f.label for f in sorted(r.flags, key=lambda f: f.status != "bad") if f.status in ("bad", "warn")][:3]
+        desc = ("No way to sell found. " if r.honeypot is True else "") + (
+            "; ".join(bad) + "." if bad else f"Nothing alarming across {len(r.flags)} checks.")
+        image = f"{base}/api/sharecard?address={mint}"
+    else:
+        title, desc, image = "Check this token on CheckAm", "Who controls it, who holds it, and whether you can sell it.", \
+            f"{base}/static/icons/icon-512.png"
+    desc += " Powered by CoinGecko API. Not financial advice."
+    t, d, img, url = escape(title), escape(desc), escape(image), escape(f"{base}/t/{mint}")
+    page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{t} | CheckAm</title>
+<meta name="description" content="{d}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="CheckAm">
+<meta property="og:title" content="{t}"><meta property="og:description" content="{d}">
+<meta property="og:url" content="{url}"><meta property="og:image" content="{img}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="CheckAm verdict card: {t}">
+<meta name="twitter:card" content="{'summary_large_image' if r else 'summary'}">
+<meta name="twitter:title" content="{t}"><meta name="twitter:description" content="{d}"><meta name="twitter:image" content="{img}">
+<link rel="canonical" href="{url}"><meta name="theme-color" content="#f3f0e8">
+<style>body{{margin:0;font:16px/1.5 system-ui,sans-serif;background:#f3f0e8;color:#16150f;display:grid;place-items:center;min-height:100vh}}
+a{{color:#16150f}}main{{text-align:center;padding:24px}}</style></head>
+<body><main><p><b>{t}</b></p><p>Opening the full check…</p><p><a href="/?q={escape(mint)}">Open it now</a></p></main>
+<script>location.replace("/?q=" + {json.dumps(mint)});</script></body></html>"""
+    return HTMLResponse(page, headers={"Cache-Control": "public, max-age=60, s-maxage=300"})
 
 
 @app.get("/receipts")
@@ -227,7 +271,11 @@ async def wallet_xray(wallet: str = Query(..., min_length=32, max_length=44),
     currency = _currency(currency)
     if not BASE58.match(wallet):
         raise HTTPException(status_code=400, detail="That doesn't look like a Solana wallet address.")
-    holdings = await get_token_accounts(wallet)
+    try:
+        holdings = await get_token_accounts(wallet)
+    except TooLarge:
+        raise HTTPException(status_code=422, detail="This wallet holds thousands of tokens (probably an exchange "
+                            "or a program), too many to scan. Try a personal wallet.")
     await usage.count("wallet")
     amounts: dict[str, float] = {}
     for h in holdings:

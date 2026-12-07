@@ -90,7 +90,7 @@ async def make_card(mint: str, currency: str = "USD") -> bytes | None:
     _stamp(img, res.verdict, c, W - 72, 336)
 
     # findings
-    bad = [f for f in res.flags if f.status in ("bad", "warn")]
+    bad = [f for f in sorted(res.flags, key=lambda f: f.status != "bad") if f.status in ("bad", "warn")]
     y = 352
     if res.honeypot is True:
         lines = [("bad", "No way to sell. Looks like a honeypot.")]
@@ -135,7 +135,7 @@ async def make_square(mint: str) -> bytes | None:
     sw = d.textlength(score, font=fs) / S
     d.text(_p(84 + sw + 10, 590), "/95", font=_f(48, "mono"), fill=INK3)
     _stamp(img, res.verdict, c, Wq - 92, 520)
-    bad = [f for f in res.flags if f.status in ("bad", "warn")]
+    bad = [f for f in sorted(res.flags, key=lambda f: f.status != "bad") if f.status in ("bad", "warn")]
     if res.honeypot is True:
         lines = [("bad", "No way to sell. Looks like a honeypot.")]
     elif bad:
@@ -164,4 +164,4 @@ async def sharecard_response(address: str, currency: str = "USD", fmt: str = "wi
     if not png:
         from fastapi import HTTPException
         raise HTTPException(status_code=404, detail="Token not found for share card.")
-    return Response(content=png, media_type="image/png", headers={"Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*"})
+    return Response(content=png, media_type="image/png", headers={"Cache-Control": "public, max-age=300, s-maxage=300", "Access-Control-Allow-Origin": "*"})

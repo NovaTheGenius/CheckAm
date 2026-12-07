@@ -13,13 +13,47 @@ TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
 TOKEN_2022_PROGRAM = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
 
 
-async def _rpc(method: str, params: list) -> dict | None:
+def _d(v) -> dict:
+    """Dict or {}: RPC fields come back as null, or as [bytes, encoding] lists for unparsed accounts."""
+    return v if isinstance(v, dict) else {}
+
+
+def _ui(amount) -> float:
+    """Token amount -> float. uiAmount is null for very large balances; uiAmountString is always set."""
+    a = _d(amount)
+    try:
+        return float(a.get("uiAmountString") or a.get("uiAmount") or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+class TooLarge(Exception):
+    """The RPC answer is bigger than we're willing to hold in memory (e.g. an exchange wallet)."""
+
+
+MAX_RPC_BYTES = 4_000_000      # every normal answer we need is well under 1 MB
+
+
+async def _rpc(method: str, params: list, max_bytes: int = MAX_RPC_BYTES, raise_large: bool = False) -> dict | None:
+    """One JSON-RPC call. The body is streamed and abandoned past max_bytes: a single
+    getTokenAccountsByOwner on a big wallet can be close to 1 GB, enough to crash the function."""
+    import json
     try:
         async with httpx.AsyncClient(timeout=12) as c:
-            r = await c.post(settings.solana_rpc_url, json={
-                "jsonrpc": "2.0", "id": 1, "method": method, "params": params})
-            r.raise_for_status()
-            return r.json().get("result")
+            async with c.stream("POST", settings.solana_rpc_url, json={
+                    "jsonrpc": "2.0", "id": 1, "method": method, "params": params}) as r:
+                r.raise_for_status()
+                buf = bytearray()
+                async for chunk in r.aiter_bytes():
+                    buf += chunk
+                    if len(buf) > max_bytes:
+                        raise TooLarge(method)
+            body = json.loads(buf)
+            return body.get("result") if isinstance(body, dict) else None
+    except TooLarge:
+        if raise_large:
+            raise
+        return None
     except Exception:
         return None
 
@@ -27,8 +61,8 @@ async def _rpc(method: str, params: list) -> dict | None:
 def _parse_trap(ext: dict) -> dict | None:
     """Token-2022 extension -> trap dict {label, detail, severity: hard|soft} or None.
     hard = forces Avoid. soft = shown as a warning (creator *could* turn it on later)."""
-    etype = ext.get("extension", "")
-    st = ext.get("state", {}) or {}
+    etype = _d(ext).get("extension", "")
+    st = _d(_d(ext).get("state"))
     if etype == "permanentDelegate" and st.get("delegate"):
         return {"severity": "hard", "label": "Permanent delegate — creator can take tokens from your wallet",
                 "detail": "A permanent delegate can move or burn tokens from ANY holder, including you."}
@@ -67,8 +101,8 @@ def _parse_trap(ext: dict) -> dict | None:
 
 async def get_mint_info(mint: str) -> dict:
     """Return authority + Token-2022 trap info for a mint, or {} on failure."""
-    res = await _rpc("getAccountInfo", [mint, {"encoding": "jsonParsed"}])
-    if not res or not res.get("value"):
+    res = _d(await _rpc("getAccountInfo", [mint, {"encoding": "jsonParsed"}]))
+    if not _d(res.get("value")):
         return {}
     data = res["value"].get("data", {})
     # Wallets, programs and other non-token accounts come back as raw [bytes, encoding], not parsed JSON.
@@ -79,10 +113,13 @@ async def get_mint_info(mint: str) -> dict:
         return {"not_a_mint": True}
     program = data.get("program")
     is_2022 = program == "spl-token-2022"
-    parsed = data.get("parsed", {}).get("info", {})
+    parsed = _d(_d(data.get("parsed")).get("info"))
+    # A missing field is "unknown", not "renounced": never report a power as gone when we couldn't read it
+    if "mintAuthority" not in parsed or "freezeAuthority" not in parsed:
+        return {}
     traps = []
     if is_2022:
-        for ext in parsed.get("extensions", []):
+        for ext in parsed.get("extensions") or []:
             t = _parse_trap(ext)
             if t:
                 traps.append(t)
@@ -95,17 +132,16 @@ async def get_mint_info(mint: str) -> dict:
 
 
 async def get_token_accounts(wallet: str) -> list[dict]:
-    """Wallet X-Ray: every SPL / Token-2022 holding for a wallet address."""
+    """Wallet X-Ray: every SPL / Token-2022 holding for a wallet address.
+    Raises TooLarge for wallets with thousands of token accounts (exchanges, programs, airdrop farms)."""
     out = []
     for program in (TOKEN_PROGRAM, TOKEN_2022_PROGRAM):
-        res = await _rpc("getTokenAccountsByOwner", [
-            wallet, {"programId": program}, {"encoding": "jsonParsed"}])
-        if not res or not res.get("value"):
-            continue
-        for acc in res["value"]:
-            info = acc.get("account", {}).get("data", {}).get("parsed", {}).get("info", {})
+        res = _d(await _rpc("getTokenAccountsByOwner", [
+            wallet, {"programId": program}, {"encoding": "jsonParsed"}], max_bytes=8_000_000, raise_large=True))
+        for acc in res.get("value") or []:
+            info = _d(_d(_d(_d(_d(acc).get("account")).get("data")).get("parsed")).get("info"))
             mint = info.get("mint")
-            amount = float(info.get("tokenAmount", {}).get("uiAmount") or 0)
+            amount = _ui(info.get("tokenAmount"))
             if mint and amount > 0:
                 out.append({"mint": mint, "amount": amount, "is_2022": program == TOKEN_2022_PROGRAM})
     return out
@@ -159,17 +195,18 @@ async def get_largest_holders(mint: str) -> dict:
         _rpc("getTokenSupply", [mint]),
     )
     try:
-        total = float(supply["value"]["uiAmount"] or 0)
-        accts = [{"address": a["address"], "amount": float(a.get("uiAmount") or 0)}
-                 for a in (largest or {}).get("value", [])]
+        total = _ui(_d(supply).get("value"))
+        accts = [{"address": a["address"], "amount": _ui(a)}
+                 for a in _d(largest).get("value") or [] if _d(a).get("address")]
     except Exception:
         return {}
     if total <= 0 or not accts:
         return {}
     infos = await _rpc("getMultipleAccounts", [[a["address"] for a in accts], {"encoding": "jsonParsed"}])
-    vals = (infos or {}).get("value") or [None] * len(accts)
+    vals = _d(infos).get("value") or []
+    vals = list(vals) + [None] * (len(accts) - len(vals))   # zip() would silently drop unmatched holders
     for a, v in zip(accts, vals):
-        owner = (((v or {}).get("data") or {}).get("parsed") or {}).get("info", {}).get("owner") if isinstance(v, dict) else None
+        owner = _d(_d(_d(_d(v).get("data")).get("parsed")).get("info")).get("owner")
         a["owner"] = owner
         a["program_owned"] = bool(owner) and not is_on_curve(owner)
     return {"supply": total, "accounts": accts}

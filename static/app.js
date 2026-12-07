@@ -98,8 +98,8 @@ function moneyBlock(d) {
 
 function actionsBlock(d) {
   const share = `<div class="share">
-      <a href="https://wa.me/?text=${encodeURIComponent(d.share_text + " " + location.origin + "/?q=" + d.address)}" target="_blank" rel="noopener">WhatsApp</a>
-      <a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(d.share_text)}&url=${encodeURIComponent(location.origin + "/?q=" + d.address)}" target="_blank" rel="noopener">Post on X</a>
+      <a href="https://wa.me/?text=${encodeURIComponent(d.share_text + " " + location.origin + "/t/" + d.address)}" target="_blank" rel="noopener">WhatsApp</a>
+      <a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(d.share_text)}&url=${encodeURIComponent(location.origin + "/t/" + d.address)}" target="_blank" rel="noopener">Post on X</a>
       <a href="/api/sharecard?address=${encodeURIComponent(d.address)}&currency=${d.currency}" target="_blank" rel="noopener">Save image</a></div>`;
   if (d.can_buy) {
     return `<div class="r-sec actions"><div class="row2">
@@ -112,7 +112,7 @@ function actionsBlock(d) {
         <a class="btn hidden" id="swapLink" href="${esc(d.jupiter_url)}" target="_blank" rel="noopener">Swap on Jupiter</a>${share}</div>`;
   }
   return `<div class="r-sec actions">
-      <a class="btn redbtn" href="https://wa.me/?text=${encodeURIComponent("Careful with " + d.symbol + ". " + d.share_text + " " + location.origin + "/?q=" + d.address)}" target="_blank" rel="noopener">Warn your friends on WhatsApp</a>
+      <a class="btn redbtn" href="https://wa.me/?text=${encodeURIComponent("Careful with " + d.symbol + ". " + d.share_text + " " + location.origin + "/t/" + d.address)}" target="_blank" rel="noopener">Warn your friends on WhatsApp</a>
       <p class="why">No buy button. We don't link to swaps for tokens that fail.</p>${share}</div>`;
 }
 
