@@ -1,0 +1,259 @@
+1
+00:00:01,410 --> 00:00:04,010
+This is where people lose money.
+
+2
+00:00:04,030 --> 00:00:05,690
+Not on a dashboard.
+
+3
+00:00:05,710 --> 00:00:07,250
+Right here in the feed,
+
+4
+00:00:07,270 --> 00:00:10,110
+from a stranger with a contract address.
+
+5
+00:00:11,980 --> 00:00:14,720
+Turn that address into a CheckAm link,
+
+6
+00:00:14,740 --> 00:00:16,590
+and it opens as a Blink,
+
+7
+00:00:16,610 --> 00:00:19,560
+a card any Solana wallet can act on.
+
+8
+00:00:19,990 --> 00:00:22,410
+Twenty-five out of ninety-five.
+
+9
+00:00:22,940 --> 00:00:23,600
+Avoid.
+
+10
+00:00:24,150 --> 00:00:27,650
+We scored this token 49 seconds after it launched,
+
+11
+00:00:27,650 --> 00:00:28,820
+and said avoid.
+
+12
+00:00:29,310 --> 00:00:32,760
+Less than twenty minutes later, its pool was drained.
+
+13
+00:00:33,100 --> 00:00:34,770
+And look at what's missing:
+
+14
+00:00:34,790 --> 00:00:37,510
+there's no buy button.
+
+15
+00:00:37,530 --> 00:00:41,600
+This is a Blink that refuses to sell you a rug.
+
+16
+00:00:43,093 --> 00:00:44,433
+Now BONK.
+
+17
+00:00:44,453 --> 00:00:46,693
+Ninety-five, lower risk,
+
+18
+00:00:46,713 --> 00:00:48,233
+and the buy buttons appear,
+
+19
+00:00:48,253 --> 00:00:49,833
+routed through Jupiter.
+
+20
+00:00:49,853 --> 00:00:51,953
+We're not anti-memecoin.
+
+21
+00:00:51,973 --> 00:00:53,543
+We're anti-rug.
+
+22
+00:00:53,563 --> 00:00:55,373
+And that rule runs on our server,
+
+23
+00:00:55,393 --> 00:00:58,723
+so nobody can sneak a buy link past it.
+
+24
+00:00:59,850 --> 00:01:01,380
+Tap Full report.
+
+25
+00:01:01,400 --> 00:01:03,790
+No jargon, just one question:
+
+26
+00:01:03,810 --> 00:01:05,090
+if I put my money in,
+
+27
+00:01:05,110 --> 00:01:06,790
+can I get it back out?
+
+28
+00:01:06,810 --> 00:01:10,160
+CheckAm runs a real round-trip quote through Jupiter.
+
+29
+00:01:10,500 --> 00:01:13,880
+For this token, put in fifty thousand naira,
+
+30
+00:01:14,030 --> 00:01:16,390
+and you'd get back about nine naira.
+
+31
+00:01:17,010 --> 00:01:19,550
+Every flag shows where its data came from:
+
+32
+00:01:19,570 --> 00:01:21,270
+CoinGecko top holders,
+
+33
+00:01:21,290 --> 00:01:22,890
+pools and holder trends,
+
+34
+00:01:22,910 --> 00:01:26,040
+plus mint and freeze checks straight from Solana.
+
+35
+00:01:26,060 --> 00:01:28,173
+And it speaks your currency.
+
+36
+00:01:28,193 --> 00:01:30,533
+Naira, euros, rupees.
+
+37
+00:01:30,553 --> 00:01:32,403
+Thirteen of them.
+
+38
+00:01:33,603 --> 00:01:36,353
+Most of these links get shared in group chats,
+
+39
+00:01:36,373 --> 00:01:38,173
+so CheckAm lives there too.
+
+40
+00:01:38,193 --> 00:01:41,653
+Add the bot to your group, and whenever someone drops a token,
+
+41
+00:01:41,673 --> 00:01:43,653
+it replies in about a second.
+
+42
+00:01:43,673 --> 00:01:47,093
+It stays quiet on wallet addresses and normal chat.
+
+43
+00:01:47,113 --> 00:01:49,023
+One admin, one tap,
+
+44
+00:01:49,043 --> 00:01:51,103
+and the whole group is covered.
+
+45
+00:01:52,793 --> 00:01:54,673
+But why trust any score?
+
+46
+00:01:54,693 --> 00:01:56,423
+So we keep receipts.
+
+47
+00:01:56,443 --> 00:01:59,733
+Every fifteen minutes, CheckAm scores brand-new Solana tokens
+
+48
+00:01:59,733 --> 00:02:01,443
+the moment they launch,
+
+49
+00:02:01,463 --> 00:02:03,943
+then watches them for seventy-two hours.
+
+50
+00:02:04,263 --> 00:02:08,393
+Since December first, we've scored over fourteen hundred tokens.
+
+51
+00:02:08,783 --> 00:02:11,653
+Every call goes on the record, hits and misses.
+
+52
+00:02:12,133 --> 00:02:14,773
+And the record caught our own blind spot.
+
+53
+00:02:15,193 --> 00:02:19,503
+Brand-new tokens we rated lower risk rugged about half the time.
+
+54
+00:02:20,033 --> 00:02:22,463
+So we fixed the model in public,
+
+55
+00:02:22,623 --> 00:02:24,163
+and left the old calls up.
+
+56
+00:02:26,350 --> 00:02:27,390
+Under the hood:
+
+57
+00:02:27,410 --> 00:02:30,160
+twelve CoinGecko onchain endpoints,
+
+58
+00:02:30,180 --> 00:02:32,650
+including top holders with profit and loss,
+
+59
+00:02:32,670 --> 00:02:34,800
+which powers our dump pressure meter.
+
+60
+00:02:34,820 --> 00:02:36,830
+Solana Actions for the Blink,
+
+61
+00:02:36,850 --> 00:02:38,660
+Token-2022 checks,
+
+62
+00:02:38,680 --> 00:02:40,560
+and Jupiter for the sell test.
+
+63
+00:02:40,580 --> 00:02:43,620
+All in Python, live on Vercel.
+
+64
+00:02:45,000 --> 00:02:47,850
+Built in Lagos, for every phone.
+
+65
+00:02:47,870 --> 00:02:50,600
+Before you buy, check am.
