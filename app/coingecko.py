@@ -153,7 +153,7 @@ def _build_result(query, address, name, symbol, price_usd, currency, sim_amount,
     return CheckResult(
         query=query, address=address, name=name, symbol=symbol,
         price_usd=price_usd, currency=currency, price_local=price_local,
-        price_ngn=price_usd * _fx("NGN"), market_cap_usd=bundle.get("market_cap_usd", 0.0),
+        price_ngn=price_usd * _fx("NGN"), usd_ngn=_fx("NGN"), market_cap_usd=bundle.get("market_cap_usd", 0.0),
         liquidity_usd=bundle.get("liquidity_usd", 0.0), pool_age_hours=bundle.get("pool_age_hours", 0.0),
         score=score, verdict=verdict, verdict_color=color, flags=flags,
         top_holders=top_holders, top10_pct=top10_pct, sell_pressure_pct=sell_p,

@@ -16,62 +16,95 @@
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
+<body class="home">
 <div class="wrap">
   <header class="top">
     <a class="brand" href="/"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#16150f"/><circle class="eye" cx="21.5" cy="20.5" r="4.4" fill="#f3f0e8"/><path d="M37.5 21.5q4.75-5 9.5 0" fill="none" stroke="#f3f0e8" stroke-width="4" stroke-linecap="round"/><path d="M16 37.5 26.5 48 48 30" fill="none" stroke="#f3f0e8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>CheckAm</a>
-    <nav><a href="/receipts">Receipts</a><a href="/how-we-score">How we score</a></nav>
+    <nav><a href="/receipts" data-i18n="nav.receipts">Receipts</a><a href="/how-we-score" data-i18n="nav.how">How we score</a><button type="button" class="langbtn" id="langBtn" aria-label="Switch language">Pidgin</button></nav>
   </header>
 
-  <main>
-    <section class="intro">
-      <h1>Before<br>you buy,<br>check am.</h1>
-      <p class="lede">Paste any Solana token. In a few seconds you'll know who controls it, who holds it, and whether you can actually sell it.</p>
-      <a class="proof" href="/receipts" id="proof"><div><b id="proofN">1,400+</b><span>new tokens scored at launch, and what happened next. Misses included.</span></div><i>See the receipts →</i></a>
-    </section>
+  <main class="layout">
+    <div class="col-left">
+      <section class="intro">
+        <h1>Before<br>you buy,<br>check am.</h1>
+        <p class="lede" data-i18n="lede">Paste any Solana token. In a few seconds you'll know who controls it, who holds it, and whether you can actually sell it.</p>
+        <a class="proof" href="/receipts" id="proof"><div><b id="proofN">1,400+</b><span data-i18n="proof">new tokens scored at launch, and what happened next. Misses included.</span></div><i data-i18n="proof.go">See the receipts →</i></a>
+      </section>
 
-    <form class="check" id="form" autocomplete="off">
-      <label for="q">Token address or ticker</label>
-      <div class="field">
-        <input id="q" type="text" inputmode="text" autocapitalize="off" spellcheck="false" placeholder="Paste an address, or type BONK">
-        <button id="pasteBtn" type="button" class="textbtn">Paste</button>
-      </div>
-      <div class="amount">
-        <label for="sim" style="margin:0;font-weight:400;font-size:15px">Test it with</label>
-        <input id="sim" type="number" inputmode="decimal" value="50" min="1" aria-label="Amount">
-        <select id="currency" aria-label="Currency">
-          <option value="USD">USD</option><option value="NGN">NGN</option><option value="EUR">EUR</option>
-          <option value="GBP">GBP</option><option value="INR">INR</option><option value="BRL">BRL</option>
-          <option value="IDR">IDR</option><option value="TRY">TRY</option><option value="AED">AED</option>
-          <option value="PHP">PHP</option><option value="KES">KES</option><option value="ZAR">ZAR</option><option value="GHS">GHS</option>
-        </select>
-      </div>
-      <button id="checkBtn" class="go" type="submit">Check token</button>
-      <div class="try">Try
-        <button type="button" data-q="BONK">BONK</button>
-        <button type="button" data-q="WIF">WIF</button>
-        <button type="button" data-q="JUP">JUP</button>
-        <button type="button" data-q="RUG">a rug (demo)</button>
-      </div>
-      <p id="status" class="status" role="status" aria-live="polite"></p>
-    </form>
+      <form class="check" id="form" autocomplete="off">
+        <label for="q" data-i18n="form.label">Token address or ticker</label>
+        <div class="field">
+          <input id="q" type="text" inputmode="text" autocapitalize="off" spellcheck="false" placeholder="Paste an address, or type BONK" data-i18n-ph="form.ph">
+          <button id="pasteBtn" type="button" class="textbtn" data-i18n="form.paste">Paste</button>
+        </div>
+        <div class="amount">
+          <label for="sim" style="margin:0;font-weight:400;font-size:15px" data-i18n="form.test">Test it with</label>
+          <input id="sim" type="number" inputmode="decimal" value="50" min="1" aria-label="Amount">
+          <select id="currency" aria-label="Currency">
+            <option value="USD">USD</option><option value="NGN">NGN</option><option value="EUR">EUR</option>
+            <option value="GBP">GBP</option><option value="INR">INR</option><option value="BRL">BRL</option>
+            <option value="IDR">IDR</option><option value="TRY">TRY</option><option value="AED">AED</option>
+            <option value="PHP">PHP</option><option value="KES">KES</option><option value="ZAR">ZAR</option><option value="GHS">GHS</option>
+          </select>
+        </div>
+        <button id="checkBtn" class="go" type="submit" data-i18n="form.go">Check token</button>
+        <div class="try"><span data-i18n="form.try">Try</span>
+          <button type="button" data-q="BONK">BONK</button>
+          <button type="button" data-q="WIF">WIF</button>
+          <button type="button" data-q="JUP">JUP</button>
+          <button type="button" data-q="RUG" data-i18n="form.rug">a rug (demo)</button>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <p class="kbd-tip" data-i18n="form.tip">Tip: paste a token address or a pump.fun link anywhere on this page. Press / to type.</p>
+      </form>
 
-    <section id="result" class="result hidden" aria-live="polite"></section>
+      <button type="button" class="decode-cta" id="decodeCta">
+        <b data-i18n="cta.title">Got a shill post?</b>
+        <span data-i18n="cta.body">Paste the whole thing into Ask CheckAm. It finds the token, checks it, and points out the hype tricks.</span>
+      </button>
+    </div>
+
+    <div class="col-right">
+      <section id="result" class="result hidden" aria-live="polite"></section>
+      <section id="desk" class="desk" aria-label="From the Receipts desk"></section>
+    </div>
 
     <section class="also">
-      <h2>Also works where you trade</h2>
+      <h2 data-i18n="also.h">Also works where you trade</h2>
       <ol>
-        <li><b>On X</b><p>Share a CheckAm link and the verdict card shows up right in the timeline. Open it as a Blink and the buy button only appears when a token passes.</p></li>
-        <li><b>On Telegram</b><p>Add <a href="https://t.me/AskCheckAm_BOT">@AskCheckAm_BOT</a> to your group and it checks every token address people post. Or message it directly.</p></li>
-        <li><b>On the record</b><p>We score new Solana tokens the moment they launch, then publish what happened to them. <a href="/receipts">See the receipts</a>.</p></li>
+        <li><b data-i18n="also.x">On X</b><p data-i18n="also.x.p">Share a CheckAm link and the verdict card shows up right in the timeline. Open it as a Blink and the buy button only appears when a token passes.</p></li>
+        <li><b data-i18n="also.tg">On Telegram</b><p data-i18n-html="also.tg.p">Add <a href="https://t.me/AskCheckAm_BOT">@AskCheckAm_BOT</a> to your group and it checks every token address people post. Or message it directly.</p></li>
+        <li><b data-i18n="also.rec">On the record</b><p data-i18n-html="also.rec.p">We score new Solana tokens the moment they launch, then publish what happened to them. <a href="/receipts">See the receipts</a>.</p></li>
+        <li class="pc-only"><b data-i18n="also.pc">On your computer</b><p><span data-i18n="also.pc.p">Drag this button to your bookmarks bar. On any pump.fun, DexScreener or Birdeye page, click it to check that token.</span> <a class="bookmarklet" id="bookmarklet" href="/">Check am</a></p></li>
       </ol>
     </section>
+
+    <aside class="chat" id="chat" aria-label="Ask CheckAm">
+      <div class="chat-head">
+        <div><b>Ask CheckAm</b><span data-i18n="chat.sub">Paste a token, a link, or a whole shill post.</span></div>
+        <button type="button" class="chat-x" id="chatClose" aria-label="Close chat">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="chat-log" id="chatLog" aria-live="polite"></div>
+      <div class="chat-chips" id="chatChips"></div>
+      <form class="chat-form" id="chatForm" autocomplete="off">
+        <textarea id="chatIn" rows="1" maxlength="4000" placeholder="Ask, or paste a post…" data-i18n-ph="chat.ph" aria-label="Message"></textarea>
+        <button type="submit" id="chatSend" aria-label="Send"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </form>
+      <p class="chat-foot"><span data-i18n="chat.foot">Every number comes from a live CheckAm check.</span> <a href="https://www.coingecko.com/en/api?utm_source=checkam&utm_medium=referral" target="_blank" rel="noopener">Powered by CoinGecko API</a>.</p>
+    </aside>
   </main>
 
+  <button type="button" class="ask-fab" id="askFab" aria-controls="chat" aria-expanded="false">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 10.2l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Ask CheckAm</span>
+  </button>
+
   <footer class="site-foot">
-    <p><b>Powered by <a href="https://www.coingecko.com/en/api?utm_source=checkam&utm_medium=referral" target="_blank" rel="noopener">CoinGecko API</a>.</b> Plus Solana RPC and Jupiter quotes.</p>
-    <p>CheckAm shows public risk signals. It is not financial advice.</p>
-    <p>Made in Lagos. “Check am” is Nigerian Pidgin for “check it”.</p>
+    <p><b>Powered by <a href="https://www.coingecko.com/en/api?utm_source=checkam&utm_medium=referral" target="_blank" rel="noopener">CoinGecko API</a>.</b> <span data-i18n="foot.plus">Plus Solana RPC and Jupiter quotes.</span></p>
+    <p data-i18n="foot.nfa">CheckAm shows public risk signals. It is not financial advice.</p>
+    <p data-i18n="foot.made">Made in Lagos. “Check am” is Nigerian Pidgin for “check it”.</p>
   </footer>
 </div>
 <script src="/static/app.js"></script>

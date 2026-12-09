@@ -24,6 +24,7 @@ class CheckResult(BaseModel):
     currency: str = "USD"
     price_local: float = 0.0
     price_ngn: float = 0.0           # back-compat
+    usd_ngn: float = 0.0             # live USD->NGN rate (CoinGecko /exchange_rates) for the secondary Naira line
     market_cap_usd: float
     liquidity_usd: float
     pool_age_hours: float

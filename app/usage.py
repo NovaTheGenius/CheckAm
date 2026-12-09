@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 
 from app.db import connect
 
-SURFACES = ("web", "blink", "telegram", "wallet", "sharecard")
+SURFACES = ("web", "blink", "telegram", "wallet", "sharecard", "chat")
 
 
 def _bump(surface: str) -> None:

@@ -83,6 +83,11 @@ class Settings(BaseSettings):
     database_url: str = Field(default="", validation_alias=AliasChoices("DATABASE_URL", "POSTGRES_URL"))
     # Shared secret for /api/cron/* (Vercel Cron sends it as "Authorization: Bearer <secret>").
     cron_secret: str = ""
+    # Optional: Google Gemini key for the "Ask CheckAm" chat (aistudio.google.com, free tier).
+    # Without it the chat still works with built-in answers. Server-side only, never sent to the browser.
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.8-flash"
+    gemini_fallback_model: str = "gemini-3.5-flash-lite"
     public_url_override: str = Field(default="", validation_alias=AliasChoices("PUBLIC_URL"))
 
     @property

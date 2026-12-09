@@ -4,10 +4,12 @@ Surfaces (all front doors to scoring.py):
   Web/PWA  /            report, /receipts, /how-we-score
   API      /api/check   token safety
   Wallet   /api/wallet  Wallet X-Ray
+  Chat     /api/chat    Ask CheckAm + Shill Decoder (grounded in check_token, optional Gemini)
   Blink    /api/actions/check  Solana Action (unfurl + gated swap)
   Telegram bot         (app/telegram_bot.py, webhook at /api/telegram/webhook)
 """
 import json
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -15,6 +17,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 from app import receipts
 from app.actions import BLINK_HEADERS, ActionError, build_action_card, build_swap, report_link
@@ -27,6 +30,7 @@ from app.solana_rpc import TooLarge, get_token_accounts
 
 BASE = Path(__file__).resolve().parent.parent
 STATIC = BASE / "static"
+BASE58_RE = re.compile(r"^[1-9A-HJ-NP-Za-km-z]{32,44}$")
 
 
 @asynccontextmanager
@@ -76,7 +80,7 @@ SECURITY_HEADERS = {
 
 # Per-IP sliding-window limits (requests per 60 s). Serverless instances each keep their own
 # window, so this stops a single script from draining our API quotas; it isn't a DDoS shield.
-RATE_LIMITS = [("/api/wallet", 8), ("/api/check", 40), ("/api/sharecard", 60), ("/api/actions/", 120), ("/t/", 60)]
+RATE_LIMITS = [("/api/chat", 12), ("/api/seen", 60), ("/api/wallet", 8), ("/api/check", 40), ("/api/sharecard", 60), ("/api/actions/", 120), ("/t/", 60)]
 _hits: dict[tuple[str, str], list[float]] = {}
 
 
@@ -247,6 +251,12 @@ async def check_get(q: str = Query(..., min_length=2, max_length=100),
                     currency: str = Query("USD", max_length=8)):
     currency = _currency(currency)
     result = await check_token(q, sim_amount, currency)
+    if result is None and BASE58_RE.match(q.strip()):
+        # DexScreener / Birdeye links carry the *pool* address: resolve it to the token and retry
+        from app.assistant import resolve_token
+        mint = await resolve_token(q.strip())
+        if mint and mint != q.strip():
+            result = await check_token(mint, sim_amount, currency)
     await usage.count("web")
     if result is None:
         raise HTTPException(status_code=404, detail="Token not found. Check the address and try again, or try BONK / WIF.")
@@ -260,6 +270,39 @@ async def check_post(body: CheckRequest):
     if result is None:
         raise HTTPException(status_code=404, detail="Token not found.")
     return result
+
+
+class ChatTurn(BaseModel):
+    role: str = Field("user", max_length=8)
+    text: str = Field("", max_length=2000)
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=4000)
+    history: list[ChatTurn] = Field(default_factory=list, max_length=12)
+    lang: str = Field("en", max_length=4)
+    currency: str = Field("USD", max_length=8)
+    context_mint: str = Field("", max_length=44)
+
+
+@app.post("/api/chat")
+async def chat_api(body: ChatRequest):
+    """Ask CheckAm. Answers are grounded in check_token() + Receipts; the AI key never leaves the server."""
+    from app import assistant
+    cur = body.currency.upper() if body.currency.upper() in SUPPORTED_CURRENCIES else "USD"
+    ctx = body.context_mint if BASE58_RE.match(body.context_mint or "") else ""
+    out = await assistant.chat(body.message, [h.model_dump() for h in body.history], body.lang, cur, ctx)
+    await usage.count("chat")
+    return out
+
+
+@app.get("/api/seen")
+def seen_api(mint: str = Query(..., min_length=32, max_length=44)):
+    """"We've seen this token before": the Receipts launch call for a mint, if there is one."""
+    from app.assistant import seen_before
+    if not BASE58_RE.match(mint):
+        raise HTTPException(status_code=400, detail="Not a Solana address.")
+    return {"mint": mint, "seen": seen_before(mint)}
 
 
 @app.get("/api/wallet")
