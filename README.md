@@ -11,13 +11,13 @@
   <a href="https://checkam-beige.vercel.app/receipts"><b>Public track record</b></a>
 </p>
 
-<p align="center"><img src="docs/demo.gif" width="300" alt="Checking BONK (lower risk, buy buttons shown), then a honeypot (avoid, no buy button)"></p>
+<p align="center"><img src="docs/demo.gif" width="300" alt="Checking BONK (95, lower risk: get back ₦49,969 of ₦50,000, buy buttons shown), then LAURA (25, avoid: get back ₦5.91, no buy button), then the public Receipts page"></p>
 
 ---
 
 ### Other token checkers give you a score. CheckAm also shows you its track record.
 
-Since 1 Dec 2026, CheckAm has scored **1,400+ new Solana tokens the minute they launched**, watched each one for 72 hours, and published every outcome on **[a public Receipts page](https://checkam-beige.vercel.app/receipts)**, misses included.
+Since 1 Dec 2026, CheckAm has scored **5,000+ new Solana tokens the minute they launched**, watched each one for 72 hours, and published every outcome on **[a public Receipts page](https://checkam-beige.vercel.app/receipts)**, misses included.
 
 That record already paid for itself. It showed that our first model (**v2.1**) had blind spots, the worst being that **brand-new pools with big liquidity were rated Lower risk, and about half of them rugged**. So we fixed it in public: **v2.2** went live on 5 Dec, v2.1's calls stay on the page unedited, and v2.2 is judged only on calls it made itself. [What we found and what we changed ↓](#what-receipts-caught-in-our-own-model)
 
@@ -30,21 +30,31 @@ Paste a Solana token address, or just type `BONK`. In a few seconds you get:
 - **A real sell test.** CheckAm asks Jupiter for a round-trip quote: *put in ₦50,000 → what comes back?* If you can buy but there's no way to sell, it's a honeypot, and the score is capped at 10. (Tokens still on a launchpad curve such as pump.fun or Raydium LaunchLab are marked "unverified" instead, because the curve lets you sell even when Jupiter can't quote it. Same if 5+ wallets sold the token on-chain in the last 24h.)
 - **Prices in 13 currencies:** USD, NGN, EUR, GBP, INR, BRL, IDR, TRY, AED, PHP, KES, ZAR and GHS.
 
-<p align="center"><img src="docs/blink-cards.png" width="640" alt="Blink verdict cards: BONK 95/95 Lower risk (buy buttons shown) and FG 0/95 Avoid (no buy button)"><br><sub>The Blink's verdict cards. BONK (left) gets buy buttons. FG, a real honeypot, gets none.</sub></p>
+<p align="center"><img src="docs/blink-cards.png" width="640" alt="Blink verdict cards: BONK 95/95 Lower risk and LAURA 25/95 Avoid"><br><sub>The Blink's verdict cards. BONK (left) gets buy buttons. LAURA gets none: we scored it Avoid 49 seconds after launch, and its pool was drained within 20 minutes.</sub></p>
 
 The same check shows up in four places:
 
 | Where | What it does |
 |---|---|
-| **X (Blink)** | A CheckAm link unfurls into a verdict card in the timeline. It shows **buy buttons only when the token rates Lower risk**. For a rug, it shows the warning and nothing to click. The rule is enforced on the server, so even a hand-built request can't get a swap for a token we rate Risky or Avoid. |
+| **X (Blink)** | A Solana Action (Blink) that shows the verdict card. It shows **buy buttons only when the token rates Lower risk**. For a rug, it shows the warning and nothing to click. The rule is enforced on the server, so even a hand-built request can't get a swap for a token we rate Risky or Avoid. Try it on [dial.to](https://dial.to/?action=solana-action:https%3A%2F%2Fcheckam-beige.vercel.app%2Fapi%2Factions%2Fcheck%3Fmint%3DDezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263) or in any Blink-enabled wallet. (Blinks unfurl inside X only once Dialect's registry approves them; ours was submitted on 4 Dec and is pending.) Meanwhile, every CheckAm share link, `checkam-beige.vercel.app/t/<token>`, unfurls on X, WhatsApp and Telegram as a large verdict card. |
 | **Telegram** | Add [@AskCheckAm_BOT](https://t.me/AskCheckAm_BOT) to a group. When someone posts a token address (or a pump.fun / DexScreener / Birdeye / Jupiter link), it replies with the verdict. It stays quiet on wallet addresses and normal chat, and replies once per token per 30 minutes. Admins can pause it with `/guard off`. DMs work too: `/check WIF NGN`. |
 | **Phone** | A mobile-first web app you can add to your home screen. It has a share card for WhatsApp/X, and a "Warn your friends" button when the verdict is Avoid. |
 | **Receipts** | Every 15 minutes, CheckAm scores brand-new Solana pools at launch, then watches them for 72 hours. Whatever happens gets published, misses included. |
 
 ## The Receipts
 
-> **Since 1 Dec 2026, CheckAm has scored 1,400+ new Solana tokens at launch and published how each call played out.**
+> **Since 1 Dec 2026, CheckAm has scored 5,000+ new Solana tokens at launch and published how each call played out.**
 > Live numbers: **[checkam-beige.vercel.app/receipts](https://checkam-beige.vercel.app/receipts)**
+
+**First settled results for v2.2** (as of 9 Dec, 09:00 UTC; only calls whose 72 hours are up count):
+
+| v2.2 verdict | Settled calls | Rugged within 72h |
+|---|---|---|
+| Lower risk | 37 | **1 (2.7%)** |
+| Risky | 81 | 50 (61.7%) |
+| Avoid | 648 | 153 (23.6%) |
+
+Early numbers, and they will move. 3 more Lower-risk calls have rugged while still inside their window, so they aren't counted yet but will be. Why does Avoid rug less often than Risky? Most Avoid calls are tokens with almost no money in them. They rarely "crash", they just die quietly, which our strict crash rule counts as "held up" (see the rules below).
 
 Every 15 minutes CheckAm scores the 12 newest Solana pools, plus every token newly entering CoinGecko's trending pools each hour, using the same engine as the app. Each call is stored with its score, verdict, price, liquidity and scoring version. CoinGecko's `tokens/multi` endpoint then tracks every open call until its 72 hours are up. The page shows both lists side by side: **"We said avoid. It rugged."** and **"We said lower risk. It rugged anyway."**
 
