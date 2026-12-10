@@ -21,7 +21,11 @@ from app.config import settings
 from app.db import connect
 from app.telegram_bot import find_mints
 
-LANGS = ("en", "pcm")   # English, Nigerian Pidgin
+LANG_NAMES = {"en": "English", "pcm": "Nigerian Pidgin English (Naija)", "fr": "French", "es": "Spanish", "de": "German",
+              "pt": "Brazilian Portuguese", "hi": "Hindi", "id": "Indonesian", "tr": "Turkish", "ar": "Arabic",
+              "fil": "Filipino (Tagalog)", "sw": "Swahili"}
+LANGS = tuple(LANG_NAMES)
+BUILTIN_LANGS = ("en", "pcm")   # the no-AI fallback answers in these; other languages fall back to English
 DEFAULT_AMOUNT = {"USD": 50, "NGN": 50000, "EUR": 50, "GBP": 40, "INR": 4000, "BRL": 250, "IDR": 800000,
                   "TRY": 1700, "AED": 180, "PHP": 2900, "KES": 6500, "ZAR": 900, "GHS": 600}
 
@@ -274,7 +278,7 @@ def builtin_reply(message: str, lang: str, card: dict | None, tactics: list, see
         if find_mints(message or ""):
             return ("I couldn't find that token on Solana. Check the address, or try a pump.fun link." if not pcm else
                     "I no see that token for Solana. Check the address again, or paste the pump.fun link.")
-        return GREETING[lang]
+        return GREETING.get(lang, GREETING["en"])
     if card and not tactics and len(message or "") > 80:
         parts.append("No obvious hype tricks in the text." if not pcm else "I no see obvious hype trick for the text.")
     parts.append("Not financial advice." if not pcm else "No be financial advice o.")
@@ -285,8 +289,14 @@ def builtin_reply(message: str, lang: str, card: dict | None, tactics: list, see
 # Gemini
 # --------------------------------------------------------------------------------------------
 def _system_prompt(lang: str) -> str:
-    style = ("Reply in Nigerian Pidgin English (Naija), warm and plain, the way a smart friend in Lagos would explain it."
-             if lang == "pcm" else "Reply in plain, friendly English for someone new to crypto.")
+    if lang == "pcm":
+        style = "Reply in Nigerian Pidgin English (Naija), warm and plain, the way a smart friend in Lagos would explain it."
+    elif lang == "en":
+        style = "Reply in plain, friendly English for someone new to crypto."
+    else:
+        style = (f"Reply in {LANG_NAMES[lang]}, plain and friendly, for someone new to crypto. Keep token symbols, addresses "
+                 f"and numbers exactly as given. Translate the verdict naturally but never as \"safe\" "
+                 f"(\"Lower risk\" means lower risk only).")
     return f"""You are "Ask CheckAm", the assistant inside CheckAm, a Solana token safety checker.
 {style}
 
@@ -297,7 +307,7 @@ Hard rules:
 4. Keep it short: at most about 120 words, or 5 short bullet points. Use **bold** only for the verdict line. No headings, no tables, no emojis.
 5. When a token was checked, lead with its score, verdict and the sell-test result, then the 2-3 biggest reasons. If hype tactics were found, name them and explain each in one line.
 6. If no token was checked and the question needs one, ask them to paste the address, a pump.fun/DexScreener link, or the whole post.
-7. End token answers with "Not financial advice." ({'"No be financial advice o."' if lang == 'pcm' else 'in English'}).
+7. End token answers with a short "Not financial advice." in the reply language.
 
 {KB}"""
 
@@ -359,6 +369,9 @@ async def chat(message: str, history: list[dict], lang: str = "en", currency: st
                "currency": currency, "checked_at": datetime.now(timezone.utc).isoformat(timespec="minutes")}
     reply = await _gemini(lang, history, message, context)
     source = "ai" if reply else "builtin"
+    reply_lang = lang
     if not reply:
-        reply = builtin_reply(message, lang, card, tactics, seen)
-    return {"reply": reply, "source": source, "lang": lang, "token": card, "seen": seen, "tactics": tactics}
+        reply_lang = lang if lang in BUILTIN_LANGS else "en"
+        reply = builtin_reply(message, reply_lang, card, hype_tactics(message, reply_lang) if tactics else [], seen)
+    return {"reply": reply, "source": source, "lang": lang, "reply_lang": reply_lang, "token": card, "seen": seen,
+            "tactics": tactics}
