@@ -81,7 +81,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .result { margin-top: 22px; background: var(--sheet); border: 1.5px solid var(--ink); border-radius: 6px; overflow: hidden; }
 .r-sec { padding: 18px; border-top: 1px dashed var(--line-2); }
 .r-head { border-top: 0; }
-.r-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.r-head { display: flex; align-items: center; justify-content: flex-start; gap: 14px; }
 .r-head .sym { font-size: 26px; font-weight: 850; letter-spacing: -0.03em; line-height: 1.1; }
 .r-head .name { font-size: 14px; color: var(--ink-2); }
 .r-head img { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: #fff; }

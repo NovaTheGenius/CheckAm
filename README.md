@@ -17,9 +17,9 @@
 
 ### Other token checkers give you a score. CheckAm also shows you its track record.
 
-Since 1 Dec 2026, CheckAm has scored **5,000+ new Solana tokens the minute they launched**, watched each one for 72 hours, and published every outcome on **[a public Receipts page](https://checkam-beige.vercel.app/receipts)**, misses included.
+Since 1 Dec 2026, CheckAm has scored **9,600+ new Solana tokens the minute they launched**, watched each one for 72 hours, and published every outcome on **[a public Receipts page](https://checkam-beige.vercel.app/receipts)**, misses included.
 
-That record already paid for itself. It showed that our first model (**v2.1**) had blind spots, the worst being that **brand-new pools with big liquidity were rated Lower risk, and about half of them rugged**. So we fixed it in public: **v2.2** went live on 5 Dec, v2.1's calls stay on the page unedited, and v2.2 is judged only on calls it made itself. [What we found and what we changed ↓](#what-receipts-caught-in-our-own-model)
+That record already paid for itself. It showed that our first model (**v2.1**) had blind spots, the worst being that **brand-new pools with big liquidity were rated Lower risk, and about half of them rugged**. So we fixed it in public: **v2.2** went live on 5 Dec, v2.1's calls stay on the page unedited, and v2.2 is judged only on calls it made itself. **Result so far: v2.1's Lower-risk calls rugged 36.5% of the time (23 of 63). v2.2's: 3.9% (4 of 102).** [What we found and what we changed ↓](#what-receipts-caught-in-our-own-model)
 
 ---
 
@@ -29,6 +29,11 @@ Paste a Solana token address, or just type `BONK`. In a few seconds you get:
 - **The reasons in plain words.** For example: who can still mint or freeze the token, how much the top 10 wallets own, how thin the liquidity is, and whether holders are leaving.
 - **A real sell test.** CheckAm asks Jupiter for a round-trip quote: *put in ₦50,000 → what comes back?* If you can buy but there's no way to sell, it's a honeypot, and the score is capped at 10. (Tokens still on a launchpad curve such as pump.fun or Raydium LaunchLab are marked "unverified" instead, because the curve lets you sell even when Jupiter can't quote it. Same if 5+ wallets sold the token on-chain in the last 24h.)
 - **Prices in 13 currencies:** USD, NGN, EUR, GBP, INR, BRL, IDR, TRY, AED, PHP, KES, ZAR and GHS.
+- **12 languages,** one for every currency we support: English, Nigerian Pidgin, French, Spanish, German, Portuguese, Hindi, Indonesian, Turkish, Arabic (right-to-left), Filipino and Swahili.
+- **"We've seen this token before."** If our Receipts already scored the token at launch, the result says so, along with what happened next (e.g. *"scored 39, Avoid, 49 seconds after launch. Since then, it rugged."*).
+- **Ask CheckAm, with a Shill Decoder.** Paste a whole shill post (*"$LAURA is SENDING TONIGHT, dev is doxxed, NOT A RUG…"*). It finds the token, runs the full check, tells you if we've seen it before, and names the hype tricks in the post: price promises, rushing you, "win back your losses", borrowed trust. It only explains real CheckAm results and never invents numbers.
+
+<p align="center"><img src="docs/ui-desktop.jpg" width="720" alt="Desktop: LAURA scores 25/95, Avoid, with a 'we've seen this token before' banner, while Ask CheckAm decodes the shill post and names 4 hype tricks"><br><sub>Desktop: a shill post pasted into Ask CheckAm. Score, sell test, our launch-day call (it rugged), and the hype tricks it used.</sub></p>
 
 <p align="center"><img src="docs/blink-cards.png" width="640" alt="Blink verdict cards: BONK 95/95 Lower risk and LAURA 25/95 Avoid"><br><sub>The Blink's verdict cards. BONK (left) gets buy buttons. LAURA gets none: we scored it Avoid 49 seconds after launch, and its pool was drained within 20 minutes.</sub></p>
 
@@ -38,23 +43,23 @@ The same check shows up in four places:
 |---|---|
 | **X (Blink)** | A Solana Action (Blink) that shows the verdict card. It shows **buy buttons only when the token rates Lower risk**. For a rug, it shows the warning and nothing to click. The rule is enforced on the server, so even a hand-built request can't get a swap for a token we rate Risky or Avoid. Try it on [dial.to](https://dial.to/?action=solana-action:https%3A%2F%2Fcheckam-beige.vercel.app%2Fapi%2Factions%2Fcheck%3Fmint%3DDezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263) or in any Blink-enabled wallet. (Blinks unfurl inside X only once Dialect's registry approves them; ours was submitted on 4 Dec and is pending.) Meanwhile, every CheckAm share link, `checkam-beige.vercel.app/t/<token>`, unfurls on X, WhatsApp and Telegram as a large verdict card. |
 | **Telegram** | Add [@AskCheckAm_BOT](https://t.me/AskCheckAm_BOT) to a group. When someone posts a token address (or a pump.fun / DexScreener / Birdeye / Jupiter link), it replies with the verdict. It stays quiet on wallet addresses and normal chat, and replies once per token per 30 minutes. Admins can pause it with `/guard off`. DMs work too: `/check WIF NGN`. |
-| **Phone** | A mobile-first web app you can add to your home screen. It has a share card for WhatsApp/X, and a "Warn your friends" button when the verdict is Avoid. |
+| **Phone & computer** | A mobile-first web app you can add to your home screen. It has a share card for WhatsApp/X, and a "Warn your friends" button when the verdict is Avoid. On a computer you can paste a token anywhere on the page, and a one-click bookmarklet checks the token on any pump.fun, DexScreener or Birdeye page. |
 | **Receipts** | Every 15 minutes, CheckAm scores brand-new Solana pools at launch, then watches them for 72 hours. Whatever happens gets published, misses included. |
 
 ## The Receipts
 
-> **Since 1 Dec 2026, CheckAm has scored 5,000+ new Solana tokens at launch and published how each call played out.**
+> **Since 1 Dec 2026, CheckAm has scored 9,600+ new Solana tokens at launch and published how each call played out.**
 > Live numbers: **[checkam-beige.vercel.app/receipts](https://checkam-beige.vercel.app/receipts)**
 
-**First settled results for v2.2** (as of 9 Dec, 09:00 UTC; only calls whose 72 hours are up count):
+**Settled results for v2.2** (as of 12 Dec, 12:00 UTC; only calls whose 72 hours are up count), next to the v2.1 model it replaced:
 
-| v2.2 verdict | Settled calls | Rugged within 72h |
-|---|---|---|
-| Lower risk | 37 | **1 (2.7%)** |
-| Risky | 81 | 50 (61.7%) |
-| Avoid | 648 | 153 (23.6%) |
+| Verdict | v2.2: settled calls | v2.2: rugged within 72h | v2.1 (retired 5 Dec): rugged |
+|---|---|---|---|
+| Lower risk | 102 | **4 (3.9%)** | 23 of 63 (36.5%) |
+| Risky | 533 | 302 (56.7%) | 44 of 74 (59.5%) |
+| Avoid | 3,980 | 751 (18.9%) | 276 of 1,289 (21.4%) |
 
-Early numbers, and they will move. 3 more Lower-risk calls have rugged while still inside their window, so they aren't counted yet but will be. Why does Avoid rug less often than Risky? Most Avoid calls are tokens with almost no money in them. They rarely "crash", they just die quietly, which our strict crash rule counts as "held up" (see the rules below).
+These numbers will keep moving; the live page is the source of truth. 4 more v2.2 Lower-risk calls have rugged while still inside their window, so they aren't counted yet but will be. Why does Avoid rug less often than Risky? Most Avoid calls are tokens with almost no money in them. They rarely "crash", they just die quietly, which our strict crash rule counts as "held up" (see the rules below).
 
 Every 15 minutes CheckAm scores the 12 newest Solana pools, plus every token newly entering CoinGecko's trending pools each hour, using the same engine as the app. Each call is stored with its score, verdict, price, liquidity and scoring version. CoinGecko's `tokens/multi` endpoint then tracks every open call until its 72 hours are up. The page shows both lists side by side: **"We said avoid. It rugged."** and **"We said lower risk. It rugged anyway."**
 
@@ -121,6 +126,7 @@ Open http://localhost:8000, on your phone if it's on the same Wi-Fi.
 - **No API key?** It runs in **demo mode** with bundled data for BONK, WIF, SOL and a fictional rug (`RUG`). Every screen works offline. The Receipts page shows clearly labelled sample data.
 - **Live data:** copy `.env.example` to `.env` and set `COINGECKO_API_KEY`. A free [Helius](https://dashboard.helius.dev) URL in `SOLANA_RPC_URL` is recommended, because the public RPC rate-limits.
 - **Receipts collector:** `curl -H "Authorization: Bearer $CRON_SECRET" localhost:8000/api/cron/receipts` runs one collection pass. In production a Vercel Schedule calls it every 15 minutes.
+- **Ask CheckAm AI (optional):** set `GEMINI_API_KEY`. Without it the assistant uses built-in answers.
 - **Telegram:** set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET`, deploy, then run `python -m app.telegram_bot setup https://your-domain`.
 - **Deploying:** see [DEPLOY.md](DEPLOY.md) (Vercel + Neon Postgres). Locally it uses SQLite with no setup.
 
@@ -128,7 +134,7 @@ The API key lives only in the backend `.env`. The browser never sees it, and eve
 
 ## How CoinGecko API is used
 
-CoinGecko's onchain API is the core data source. Every verdict, flag and Receipts outcome comes from it, cross-checked with Solana RPC where it matters (mint and freeze authority).
+CoinGecko's onchain API is the core data source. Every verdict, flag and Receipts outcome comes from it, cross-checked with Solana RPC where it matters (mint and freeze authority). We use **14 endpoints**:
 
 
 | Endpoint | Powers |
@@ -141,7 +147,10 @@ CoinGecko's onchain API is the core data source. Every verdict, flag and Receipt
 | `/onchain/networks/solana/new_pools` · `/trending_pools` | the Receipts feed: every new pool, scored at launch |
 | `/onchain/networks/solana/tokens/multi/{addrs}` | the 72-hour outcome tracking for Receipts, in batches |
 | `/onchain/search/pools` · `/search` · `/coins/{id}` | typing `BONK` instead of an address |
+| `/onchain/networks/solana/pools/{addr}` | turning a pasted DexScreener / pool link into the token behind it |
 | `/exchange_rates` | the 13 local currencies |
+
+<p align="center"><img src="docs/ui-mobile-pidgin.jpg" width="260" alt="Phone, in Nigerian Pidgin: BONK 95/95 Lower risk. 'Put $50 and sell am sharp sharp, na this one go come back: $49.96'. 'We don see this token before'"><br><sub>On a phone, in Nigerian Pidgin. Every number on this screen comes from CoinGecko, Jupiter or Solana RPC.</sub></p>
 
 ## How Solana is used
 
@@ -157,6 +166,8 @@ CoinGecko's onchain API is the core data source. Every verdict, flag and Receipt
 | `GET /api/wallet?wallet=<address>` | Wallet X-Ray: scores every token a wallet holds (API only for now) |
 | `GET /api/sharecard?address=<mint>&currency=NGN` | verdict share image (PNG; `&format=square` for the Blink icon) |
 | `GET /api/receipts/stats` | the public track record |
+| `GET /api/seen?mint=<mint>` | "we've seen this token before": our launch-day call and its outcome |
+| `POST /api/chat` | Ask CheckAm / Shill Decoder (`{message, lang, currency}`; rate-limited) |
 | `GET, POST /api/actions/check?mint=<mint>` | Solana Action (Blink) |
 | `POST /api/telegram/webhook` | Telegram bot (secret-header protected) |
 
@@ -168,7 +179,9 @@ Everything in this repo was built from **1 Dec 2026** onward, for this hackathon
 
 Python 3.12, FastAPI, httpx, Pillow, Postgres (Neon) or SQLite. The frontend is plain HTML/CSS/JS, with no build step and no framework. It's hosted on Vercel.
 
-Lighthouse (mobile) scores 100 for performance, accessibility, best practices and SEO on the home, Receipts and How-we-score pages. The pages are tested from a 320px iPhone SE up to tablet width.
+Tested from a 320px iPhone SE up to a 1920px desktop, in all 12 languages including right-to-left Arabic.
+
+**Ask CheckAm without and with AI.** By default it answers from built-in templates (English and Pidgin) filled with the live check, so it works with no extra key. If you set `GEMINI_API_KEY` (free tier), Google Gemini rewrites the answer in any of the 12 languages. Gemini only ever sees the user's message and the CheckAm result, never any wallet, and it falls back to the built-in answer if it's slow or down. Note: on Google's free tier, Google may use prompts to improve its products.
 
 ## Demo video
 
