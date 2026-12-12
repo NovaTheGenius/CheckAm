@@ -5,7 +5,7 @@
 
 <p align="center">
   <a href="https://checkam-beige.vercel.app"><b>Live app</b></a> ·
-  <a href="#demo-video"><b>3-min video</b></a> ·
+  <a href="https://youtu.be/1-Udv9h_iMQ"><b>3-min video (YouTube)</b></a> ·
   <a href="https://dial.to/?action=solana-action:https%3A%2F%2Fcheckam-beige.vercel.app%2Fapi%2Factions%2Fcheck%3Fmint%3DDezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"><b>Blink (dial.to)</b></a> ·
   <a href="https://t.me/AskCheckAm_BOT"><b>Telegram: @AskCheckAm_BOT</b></a> ·
   <a href="https://checkam-beige.vercel.app/receipts"><b>Public track record</b></a>
@@ -185,9 +185,9 @@ Tested from a 320px iPhone SE up to a 1920px desktop, in all 12 languages includ
 
 ## Demo video
 
-<a href="docs/demo.mp4"><img src="docs/demo-poster.jpg" width="720" alt="CheckAm demo video (2:54): a Blink that scores LAURA 25/95, Avoid, with no buy button"></a>
+<a href="https://youtu.be/1-Udv9h_iMQ"><img src="docs/demo-poster.jpg" width="720" alt="CheckAm demo video (2:54): a Blink that scores LAURA 25/95, Avoid, with no buy button"></a>
 
-▶ **[Watch the demo (2:54)](docs/demo.mp4)** · captions: [`docs/demo.srt`](docs/demo.srt) · 42-second cut [on X](https://x.com/anonhuman1000/status/2129884140707479559)
+▶ **[Watch the demo on YouTube (2:54)](https://youtu.be/1-Udv9h_iMQ)** · [download the mp4](docs/demo.mp4) · captions: [`docs/demo.srt`](docs/demo.srt) · 42-second cut [on X](https://x.com/anonhuman1000/status/2129884140707479559)
 
 What's in it: a Blink that refuses to sell you a rug (0:11), buy buttons only for lower-risk tokens (0:43), the sell test in naira (0:59), your currency (1:26), the Telegram group guard (1:33), the public track record (1:52), and what's under the hood (2:26).
 
